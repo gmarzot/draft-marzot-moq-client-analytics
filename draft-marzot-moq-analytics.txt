@@ -4,8 +4,9 @@
 
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
-Intended status: Standards Track                          9 October 2026
-Expires: 12 April 2027
+Intended status: Standards Track                                A. Bisht
+Expires: 6 June 2027                                       Cisco Systems
+                                                         3 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -66,7 +67,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 12 April 2027.
+   This Internet-Draft will expire on 6 June 2027.
 
 Copyright Notice
 
@@ -135,7 +136,7 @@ Table of Contents
    Appendix A.  CDDL
    Appendix B.  Open Issues
    Acknowledgments
-   Author's Address
+   Authors' Addresses
 
 1.  Introduction
 
@@ -1327,14 +1328,14 @@ Normative References
 
    [MOQT]     Nandakumar, S., Vasiliev, V., Swett, I., and A. Frindell,
               "Media over QUIC Transport", Work in Progress, Internet-
-              Draft, draft-ietf-moq-transport-22, 1 October 2026,
+              Draft, draft-ietf-moq-transport-23, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
-              transport-22>.
+              transport-23>.
 
    [MSF]      Law, W. and S. Nandakumar, "MOQT Streaming Format", Work
-              in Progress, Internet-Draft, draft-ietf-moq-msf-01, 2 June
-              2026, <https://datatracker.ietf.org/doc/html/draft-ietf-
-              moq-msf-01>.
+              in Progress, Internet-Draft, draft-ietf-moq-msf-02, 15
+              November 2026, <https://datatracker.ietf.org/doc/html/
+              draft-ietf-moq-msf-02>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -1367,9 +1368,9 @@ Informative References
 
    [LOC]      Zanaty, M., Nandakumar, S., and P. Thatcher, "Low Overhead
               Media Container", Work in Progress, Internet-Draft, draft-
-              ietf-moq-loc-04, 20 July 2026,
+              ietf-moq-loc-05, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-
-              04>.
+              05>.
 
    [MOQ-QLOG] Pardue, L., Engelbart, M., and A. Sharma, "MoQ qlog event
               definitions", Work in Progress, Internet-Draft, draft-
@@ -1378,17 +1379,18 @@ Informative References
               qlog-moq-events-08>.
 
    [MOQFEEDBACK]
-              Liu, Y., Jiang, M., and R. Wu, "MoQ Feedback", Work in
-              Progress, Internet-Draft, draft-liu-moq-feedback-00, 31
-              July 2026, <https://datatracker.ietf.org/doc/html/draft-
-              liu-moq-feedback-00>.
+              Liu, Y., Jiang, M., Wu, R., Jennings, C. F., and S.
+              Nandakumar, "MoQ Feedback", Work in Progress, Internet-
+              Draft, draft-liu-moq-feedback-03, 18 November 2026,
+              <https://datatracker.ietf.org/doc/html/draft-liu-moq-
+              feedback-03>.
 
    [MOQMETRICS]
               Jennings, C. F. and S. Nandakumar, "Metrics over MOQT",
               Work in Progress, Internet-Draft, draft-jennings-moq-
-              metrics-02, 20 October 2025,
+              metrics-03, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-jennings-moq-
-              metrics-02>.
+              metrics-03>.
 
    [OPENMETRICS]
               Prometheus Authors, "OpenMetrics",
@@ -1404,9 +1406,9 @@ Informative References
    [QLOG]     Marx, R., Niccolini, L., Seemann, M., and L. Pardue,
               "qlog: Structured Logging for Network Protocols", Work in
               Progress, Internet-Draft, draft-ietf-quic-qlog-main-
-              schema-14, 6 July 2026,
+              schema-15, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-quic-
-              qlog-main-schema-14>.
+              qlog-main-schema-15>.
 
    [RFC9000]  Iyengar, J., Ed. and M. Thomson, Ed., "QUIC: A UDP-Based
               Multiplexed and Secure Transport", RFC 9000,
@@ -1722,8 +1724,13 @@ Acknowledgments
 
    TODO acknowledge.
 
-Author's Address
+Authors' Addresses
 
    Giovanni Marzot
    Oracle
    Email: giovanni.marzot@oracle.com
+
+
+   Altanai Bisht
+   Cisco Systems
+   Email: albisht@cisco.com
