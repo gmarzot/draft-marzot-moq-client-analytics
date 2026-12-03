@@ -32,7 +32,7 @@ author:
     email: giovanni.marzot@oracle.com
  -
     fullname: Altanai Bisht
-    organization: Cisco Meraki
+    organization: Cisco Systems
     email: albisht@cisco.com
 
 normative:
