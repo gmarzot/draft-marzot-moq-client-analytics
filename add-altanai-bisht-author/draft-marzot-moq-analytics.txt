@@ -5,7 +5,7 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 6 June 2027                                        Cisco Meraki
+Expires: 6 June 2027                                       Cisco Systems
                                                          3 December 2026
 
 
@@ -1732,5 +1732,5 @@ Authors' Addresses
 
 
    Altanai Bisht
-   Cisco Meraki
+   Cisco Systems
    Email: albisht@cisco.com
