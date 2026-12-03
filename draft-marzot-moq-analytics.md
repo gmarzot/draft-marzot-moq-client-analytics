@@ -30,6 +30,10 @@ author:
     fullname: Giovanni Marzot
     organization: Oracle
     email: giovanni.marzot@oracle.com
+ -
+    fullname: Altanai Bisht
+    organization: Cisco Systems
+    email: albisht@cisco.com
 
 normative:
   MOQT: I-D.ietf-moq-transport
