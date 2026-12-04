@@ -4,10 +4,10 @@
 
 This is the working area for the individual Internet-Draft, "Metrics and Analytics for Media over QUIC Transport".
 
-* [Editor's Copy](https://gmarzot.github.io/draft-marzot-moq-analytics/#go.draft-marzot-moq-analytics.html)
+* [Editor's Copy](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-analytics.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-marzot-moq-analytics)
 * [Individual Draft](https://datatracker.ietf.org/doc/html/draft-marzot-moq-analytics)
-* [Compare Editor's Copy to Individual Draft](https://gmarzot.github.io/draft-marzot-moq-analytics/#go.draft-marzot-moq-analytics.diff)
+* [Compare Editor's Copy to Individual Draft](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-analytics.diff)
 
 
 ## Contributing
