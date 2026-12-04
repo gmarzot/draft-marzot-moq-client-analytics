@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-01T15:23:56.940725+00:00",
+  "timestamp": "2026-12-04T00:40:14.724077+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -108,6 +108,36 @@
       "mergedBy": "gmarzot",
       "mergeCommit": {
         "oid": "1e73dad499fc54b5792e9103f56f0946ce7fb26a"
+      },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 3,
+      "id": "PR_kwDOUtX1cM8AAAABT_PlSw",
+      "title": "Add Altanai Bisht as co-author",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/3",
+      "state": "MERGED",
+      "author": "altanai",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [
+        "altanai"
+      ],
+      "labels": [],
+      "body": "Adds Altanai Bisht (Cisco Systems, albisht@cisco.com) to the author list as the second author, after Giovanni Marzot.",
+      "createdAt": "2026-12-03T22:43:43Z",
+      "updatedAt": "2026-12-03T22:51:02Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "1e73dad499fc54b5792e9103f56f0946ce7fb26a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "add-altanai-bisht-author",
+      "headRefOid": "002ce61ac109368edfa877ea7dab213339f13537",
+      "closedAt": "2026-12-03T22:51:02Z",
+      "mergedAt": "2026-12-03T22:51:02Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "25c4604e5708e0fd9cf475fd1417c038547acd4a"
       },
       "comments": [],
       "reviews": []
