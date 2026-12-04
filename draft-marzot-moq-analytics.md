@@ -1012,6 +1012,12 @@ When `connectionUri` is absent, MSF specifies that the subscriber reuses the
 session on which it received the catalog, which results in reverse-path
 delivery ({{reverse-path}}).
 
+Analytics are opt-in and are never enabled by default. A subscriber MUST NOT
+publish an analytics track unless its configuration enables reporting, and a
+catalog that declares such a track does not by itself enable it. Whether a
+player reports analytics, and which metric sets it reports, are local
+configuration ({{configured}}) and are not negotiated in the catalog.
+
 This document defines two additional track object fields:
 
 `metricSets`:
@@ -1547,10 +1553,13 @@ The following questions are open for discussion:
    mandatory only for collectors?
 4. Should histograms and counters support delta temporality in addition to
    cumulative temporality?
-5. MSF currently lists packaging values without a registry, and defines the
-   `metrics` role by reference to {{MOQMETRICS}}. Should MSF establish a
-   packaging registry and generalize the `metrics` role, or should this document
-   define its own role?
+5. MSF lists packaging values in a table without a registry, and its
+   `moqmetrics` value refers to {{MOQMETRICS}}. This document keeps the distinct
+   `moqanalytics` packaging value, because analytics delivery is optional and
+   can be enabled independently of that document, but `moqanalytics` does not
+   appear in the MSF table. Should MSF establish a packaging registry, in which
+   this document registers `moqanalytics`, or should MSF generalize its table to
+   admit values defined by other documents?
 6. Should a catalog be able to request, or forbid, aggregation of its analytics
    at relays?
 7. How should track namespaces, which are tuples of byte strings in {{MOQT}}, be
