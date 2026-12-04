@@ -1029,12 +1029,17 @@ its reporter `id`.
 A subscriber that does not support the encoding identified by `mimeType` MUST
 NOT publish that analytics track.
 
+A publish track object follows the same structure as any other track object, so
+`isLive` is required ({{MSF}}). A catalog that omits it is invalid, and strict
+parsers reject the whole catalog rather than the single track.
+
 ~~~ json
 "publishTracks": [
   {
     "namespace": "analytics.example.com/v1/%reporterId%",
     "name": "qoe",
     "packaging": "moqanalytics",
+    "isLive": true,
     "role": "metrics",
     "mimeType": "application/moq-analytics+cbor",
     "connectionUri": "moqt://collector.example.com:4443",
