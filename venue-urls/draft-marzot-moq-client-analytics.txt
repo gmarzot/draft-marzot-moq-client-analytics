@@ -5,12 +5,12 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 7 June 2027                                       Cisco Systems
-                                                         4 December 2026
+Expires: 8 June 2027                                       Cisco Systems
+                                                         5 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
-                   draft-marzot-moq-analytics-latest
+                draft-marzot-moq-client-analytics-latest
 
 Abstract
 
@@ -40,9 +40,9 @@ About This Document
 
    The latest revision of this draft can be found at
    https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-
-   marzot-moq-analytics.html.  Status information for this document may
-   be found at https://datatracker.ietf.org/doc/draft-marzot-moq-
-   analytics/.
+   marzot-moq-client-analytics.html.  Status information for this
+   document may be found at https://datatracker.ietf.org/doc/draft-
+   marzot-moq-client-analytics/.
 
    Discussion of this document takes place on the Media Over QUIC
    Working Group mailing list (mailto:moq@ietf.org), which is archived
@@ -67,7 +67,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 8 June 2027.
 
 Copyright Notice
 
