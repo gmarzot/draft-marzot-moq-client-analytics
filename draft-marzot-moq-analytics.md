@@ -244,8 +244,15 @@ Counter:
 : A cumulative, non-decreasing value over the lifetime of the metric set. Counts
   are unsigned integers. Cumulative times are numbers in seconds.
 
+Counter map:
+: A cumulative count per key. Keys are unsigned integers or text strings and
+  each appears at most once. Counts are cumulative over the lifetime of the
+  metric set, and a key is present only if its count is non-zero. A counter
+  map is reset only with the `id` of its metric set.
+
 Gauge:
 : A value sampled at the metric set's timestamp that may increase or decrease.
+  A gauge may also report a high-water mark, such as the largest location sent.
 
 Histogram:
 : A distribution of observations made over the lifetime of the metric set; see
@@ -254,6 +261,10 @@ Histogram:
 Attribute:
 : A descriptive value, such as a codec string or a state, that is not a
   measurement.
+
+A Gauge definition MAY state how the member combines when metric sets are
+aggregated ({{aggregation}}), as one of `sum`, `mean`, `min`, `max`, or `none`.
+A gauge that does not state a rule uses `mean`.
 
 Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are expressed in milliseconds since the Unix epoch,
@@ -385,13 +396,18 @@ reporter when `sessionId` is absent.
 : Counter. Requests that ended in an error.
 
 `active`:
-: Gauge. Requests currently in progress.
+: Gauge. Requests currently in progress. Aggregated with `sum`.
 
 `responseTime`:
 : Histogram, seconds. Time from sending a request to receiving its response.
 
 `errorCodes`:
-: Counter. Failed requests by error code, as a list of code and count pairs.
+: Counter map, keyed by error code. Each entry gives a MoQ REQUEST_ERROR code
+  and the cumulative number of failed requests that ended with that code. A
+  code MUST NOT appear more than once, and entries MUST be ordered by
+  ascending code. A code is present only if at least one request failed with
+  it. The sum of the counts SHOULD equal `failed` when both members are
+  present.
 
 ## transport
 
@@ -412,6 +428,7 @@ session. The RTT members have the meanings defined in {{RFC9002, Section 5}}.
 
 `latestRtt`, `minRtt`, `smoothedRtt`, `rttVar`:
 : Gauge, seconds. The latest_rtt, min_rtt, smoothed_rtt, and rttvar values.
+  `minRtt` is aggregated with `min`; the others use `mean`.
 
 `cwnd`:
 : Gauge, bytes. The congestion window.
@@ -433,7 +450,7 @@ session. The RTT members have the meanings defined in {{RFC9002, Section 5}}.
 : Counter. Streams opened.
 
 `streamsActive`:
-: Gauge. Streams currently open.
+: Gauge. Streams currently open. Aggregated with `sum`.
 
 `datagramsSent`, `datagramsReceived`:
 : Counter. QUIC datagrams sent and received.
@@ -456,10 +473,18 @@ session. Byte counts in track sets count object payload bytes.
 : Attribute. `subgroup`, `datagram`, or `mixed`.
 
 `priority`:
-: Gauge. The publisher priority of the track.
+: Attribute, 0 to 255. The publisher priority of the objects in this set, where
+  a lower value is a higher priority ({{MOQT}}). A reporter MUST omit this
+  member if it sent objects at more than one publisher priority during the
+  lifetime of the set. Publisher priority is a property of an object or
+  subgroup, not of a track.
 
 `objectsSent`:
 : Counter. Objects sent.
+
+`objectsSentByPriority`:
+: Counter map, keyed by publisher priority. Objects sent, per publisher
+  priority.
 
 `bytesSent`:
 : Counter, bytes. Object payload bytes sent.
@@ -471,14 +496,19 @@ session. Byte counts in track sets count object payload bytes.
 : Counter. Objects that the reporter chose not to send, for example due to a
   delivery timeout or local policy.
 
+`objectsDroppedByPriority`:
+: Counter map, keyed by publisher priority. Objects the reporter chose not to
+  send, per publisher priority.
+
 `streamsReset`:
 : Counter. Streams for this track reset by the reporter.
 
 `subscriptions`:
-: Gauge. Active subscriptions served by this track.
+: Gauge. Active subscriptions served by this track. Aggregated with `sum`.
 
 `largestLocation`:
-: Gauge. The largest group and object sent.
+: Gauge. The largest group and object sent. Aggregated with `max`, comparing
+  group first and then object.
 
 ## inbound-track
 
@@ -514,7 +544,8 @@ session.
 : Counter. Streams for this track reset by the sender.
 
 `largestLocation`:
-: Gauge. The largest group and object received.
+: Gauge. The largest group and object received. Aggregated with `max`,
+  comparing group first and then object.
 
 `interarrival`:
 : Histogram, seconds. Time between consecutive received objects.
@@ -545,14 +576,15 @@ session.
 : Attribute. The forward state of the subscription.
 
 `priority`:
-: Gauge. The subscriber priority.
+: Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
+  where a lower value is a higher priority ({{MOQT}}).
 
 `groupOrder`:
 : Attribute. `ascending` or `descending`.
 
 `responseTime`:
-: Gauge, seconds. Time from sending the subscription request to receiving its
-  response.
+: Histogram, seconds. Time from sending the subscription request to receiving
+  its response.
 
 `repairRequests`:
 : Counter. FETCH requests issued to recover objects missing from this
@@ -589,7 +621,7 @@ member shares a name with a member of the WebRTC `outbound-rtp` or
 : Gauge, seconds. Time between key frames.
 
 `width`, `height`:
-: Gauge, pixels. The encoded frame dimensions.
+: Gauge, pixels. The encoded frame dimensions. Aggregated with `max`.
 
 `totalEncodeTime`:
 : Counter, seconds. Time spent encoding.
@@ -633,7 +665,7 @@ member shares a name with a member of the WebRTC `inbound-rtp` statistics
   `inbound-track` set.
 
 `width`, `height`:
-: Gauge, pixels. The decoded frame dimensions.
+: Gauge, pixels. The decoded frame dimensions. Aggregated with `max`.
 
 `concealedSamples`:
 : Counter. Audio samples concealed.
@@ -686,19 +718,19 @@ subscriber. All of its members require a playback model.
 ## relay
 
 `sessions`:
-: Gauge. Active sessions.
+: Gauge. Active sessions. Aggregated with `sum`.
 
 `subscriptions`:
-: Gauge. Active subscriptions.
+: Gauge. Active subscriptions. Aggregated with `sum`.
 
 `fetches`:
-: Gauge. Active FETCH requests.
+: Gauge. Active FETCH requests. Aggregated with `sum`.
 
 `cacheHits`, `cacheMisses`:
 : Counter. Object lookups satisfied, and not satisfied, by the relay cache.
 
 `cacheBytes`:
-: Gauge, bytes. Object payload bytes held in the cache.
+: Gauge, bytes. Object payload bytes held in the cache. Aggregated with `sum`.
 
 `processingTime`:
 : Histogram, seconds. Time from receiving a request to forwarding it or
@@ -965,11 +997,20 @@ set that it reports under its own reporter `id`. In an aggregated metric set:
 
 * the `sources` member MUST give the number of metric sets combined;
 * each counter is the sum of the corresponding counters;
+* each counter map is the sum of the corresponding entries, over the union of
+  their keys;
 * each histogram is the merge of the corresponding histograms, which requires
   that they use the same bounds;
-* each gauge is the mean of the corresponding gauges; and
+* each gauge is combined using the rule stated in its definition, and is
+  omitted when that rule is `none` or when any combined set does not report it.
+  A `mean` is weighted by the `sources` of each set, which is 1 for a metric set
+  that is not itself aggregated; and
 * an attribute is included only if it has the same value in every combined
   set.
+
+The `timestamp` of an aggregated metric set is the time at which the
+aggregation was performed. A relay SHOULD NOT combine metric sets whose
+`timestamp` values differ by more than the reporting interval in effect.
 
 A relay chooses which metric sets to combine, and MUST NOT combine sets from
 reporters whose reports it is not permitted to read. An aggregated metric set is
@@ -1136,7 +1177,9 @@ joining the following with underscores:
 4. for counters, the suffix `total`.
 
 For example, `objectsLost` in an `inbound-track` set is exported as
-`moq_inbound_track_objects_lost_total`. Histograms map to explicit bucket
+`moq_inbound_track_objects_lost_total`. A counter map maps to one series per
+key, with the key exported as a label named after the key field, for example
+`moq_requests_error_codes_total{code="1"}`. Histograms map to explicit bucket
 histograms. Identifying attributes such as `kind` or `trackName` MAY be exported
 as labels, subject to the guidance in {{cardinality}}.
 
@@ -1405,16 +1448,20 @@ transport-set = {
 
 delivery-mode = "subgroup" / "datagram" / "mixed"
 
+priority-count = [priority: uint .le 255, count: counter]
+
 outbound-track-set = {
   set-common<"outbound-track">,
   track-ref,
   ? sessionId: tstr,
   ? deliveryMode: delivery-mode,
-  ? priority: uint,
+  ? priority: uint .le 255,
   ? objectsSent: counter,
+  ? objectsSentByPriority: [* priority-count],
   ? bytesSent: counter,
   ? groupsSent: counter,
   ? objectsDropped: counter,
+  ? objectsDroppedByPriority: [* priority-count],
   ? streamsReset: counter,
   ? subscriptions: uint,
   ? largestLocation: location,
@@ -1449,9 +1496,9 @@ subscription-set = {
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
   ? forward: bool,
-  ? priority: uint,
+  ? priority: uint .le 255,
   ? groupOrder: "ascending" / "descending",
-  ? responseTime: seconds,
+  ? responseTime: histogram,
   ? repairRequests: counter,
   * ext-key => any,
 }
@@ -1559,8 +1606,9 @@ The following questions are open for discussion:
    with members defined here?
 9. What clock synchronization should be assumed for `latency` and
    `liveLatency`?
-10. How should an aggregated metric set represent the distribution of a gauge
-    across reporters, rather than only its mean?
+10. Should an aggregator also report a distribution for gauges that it samples
+    repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
+    gauge sufficient for a collector that also receives the unaggregated sets?
 11. Should a server also be able to send a correlation ID, for example so that
     the edge relay assigns it?
 
