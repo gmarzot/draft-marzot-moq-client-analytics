@@ -2968,29 +2968,34 @@ authorize publishing.<a href="#section-6.6-2.4.1" class="pilcrow">¶</a></p>
 <p id="section-6.6-3">When <code>connectionUri</code> is absent, MSF specifies that the subscriber reuses the
 session on which it received the catalog, which results in reverse-path
 delivery (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>).<a href="#section-6.6-3" class="pilcrow">¶</a></p>
-<p id="section-6.6-4">This document defines two additional track object fields:<a href="#section-6.6-4" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-6.6-5">
-          <dt id="section-6.6-5.1">
+<p id="section-6.6-4">Analytics are opt-in and are never enabled by default. A subscriber <span class="bcp14">MUST NOT</span>
+publish an analytics track unless its configuration enables reporting, and a
+catalog that declares such a track does not by itself enable it. Whether a
+player reports analytics, and which metric sets it reports, are local
+configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>) and are not negotiated in the catalog.<a href="#section-6.6-4" class="pilcrow">¶</a></p>
+<p id="section-6.6-5">This document defines two additional track object fields:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-6.6-6">
+          <dt id="section-6.6-6.1">
 <code>metricSets</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-6.6-5.2">
-            <p id="section-6.6-5.2.1">An array of metric set types the subscriber is asked to report. A subscriber
+          <dd style="margin-left: 1.5em" id="section-6.6-6.2">
+            <p id="section-6.6-6.2.1">An array of metric set types the subscriber is asked to report. A subscriber
 <span class="bcp14">SHOULD</span> report the requested sets that it can measure, and <span class="bcp14">SHOULD NOT</span> report
-other sets.<a href="#section-6.6-5.2.1" class="pilcrow">¶</a></p>
+other sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-6.6-5.3">
+<dt id="section-6.6-6.3">
 <code>reportInterval</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-6.6-5.4">
-            <p id="section-6.6-5.4.1">The requested time between reports, in integer milliseconds.<a href="#section-6.6-5.4.1" class="pilcrow">¶</a></p>
+          <dd style="margin-left: 1.5em" id="section-6.6-6.4">
+            <p id="section-6.6-6.4.1">The requested time between reports, in integer milliseconds.<a href="#section-6.6-6.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-6.6-6">The <code>namespace</code> and <code>name</code> fields give the analytics track. The <code>namespace</code>
+<p id="section-6.6-7">The <code>namespace</code> and <code>name</code> fields give the analytics track. The <code>namespace</code>
           <span class="bcp14">MAY</span> contain the placeholder <code>%reporterId%</code>, which the subscriber replaces with
-its reporter <code>id</code>.<a href="#section-6.6-6" class="pilcrow">¶</a></p>
-<p id="section-6.6-7">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
+its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
+<p id="section-6.6-8">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-8" class="pilcrow">¶</a></p>
 <span id="name-catalog-requesting-analytic"></span><figure id="figure-2">
-          <div class="lang-json sourcecode" id="section-6.6-8.1">
+          <div class="lang-json sourcecode" id="section-6.6-9.1">
 <pre>
 "publishTracks": [
   {
@@ -3010,10 +3015,10 @@ its reporter <code>id</code>.<a href="#section-6.6-6" class="pilcrow">¶</a></p>
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
 <a href="#name-catalog-requesting-analytic" class="selfRef">Catalog Requesting Analytics</a>
           </figcaption></figure>
-<p id="section-6.6-9">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
+<p id="section-6.6-10">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
 catalogs. A catalog <span class="bcp14">MAY</span> declare several analytics tracks, for example one with
 a short interval for QoE metrics and one with a long interval for transport
-metrics.<a href="#section-6.6-9" class="pilcrow">¶</a></p>
+metrics.<a href="#section-6.6-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="configured">
@@ -3843,10 +3848,13 @@ mandatory only for collectors?<a href="#appendix-B-3.3.1" class="pilcrow">¶</a>
 cumulative temporality?<a href="#appendix-B-3.4.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.5">
-          <p id="appendix-B-3.5.1">MSF currently lists packaging values without a registry, and defines the
-<code>metrics</code> role by reference to <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. Should MSF establish a
-packaging registry and generalize the <code>metrics</code> role, or should this document
-define its own role?<a href="#appendix-B-3.5.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.5.1">MSF lists packaging values in a table without a registry, and its
+<code>moqmetrics</code> value refers to <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. This document keeps the distinct
+<code>moqanalytics</code> packaging value, because analytics delivery is optional and
+can be enabled independently of that document, but <code>moqanalytics</code> does not
+appear in the MSF table. Should MSF establish a packaging registry, in which
+this document registers <code>moqanalytics</code>, or should MSF generalize its table to
+admit values defined by other documents?<a href="#appendix-B-3.5.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.6">
           <p id="appendix-B-3.6.1">Should a catalog be able to request, or forbid, aggregation of its analytics
