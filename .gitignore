@@ -18,7 +18,7 @@
 /versioned/
 Gemfile.lock
 archive.json
-draft-marzot-moq-analytics.xml
+draft-marzot-moq-client-analytics.xml
 package-lock.json
 report.xml
 !requirements.txt
