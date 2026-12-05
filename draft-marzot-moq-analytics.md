@@ -22,8 +22,8 @@ venue:
   type: "Working Group"
   mail: "moq@ietf.org"
   arch: "https://mailarchive.ietf.org/arch/browse/moq/"
-  github: "gmarzot/draft-marzot-moq-analytics"
-  latest: "https://gmarzot.github.io/draft-marzot-moq-analytics/draft-marzot-moq-analytics.html"
+  github: "gmarzot/draft-marzot-moq-client-analytics"
+  latest: "https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-marzot-moq-analytics.html"
 
 author:
  -
