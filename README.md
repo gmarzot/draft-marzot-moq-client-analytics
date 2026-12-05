@@ -4,16 +4,16 @@
 
 This is the working area for the individual Internet-Draft, "Metrics and Analytics for Media over QUIC Transport".
 
-* [Editor's Copy](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-analytics.html)
-* [Datatracker Page](https://datatracker.ietf.org/doc/draft-marzot-moq-analytics)
-* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-marzot-moq-analytics)
-* [Compare Editor's Copy to Individual Draft](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-analytics.diff)
+* [Editor's Copy](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-client-analytics.html)
+* [Datatracker Page](https://datatracker.ietf.org/doc/draft-marzot-moq-client-analytics)
+* [Individual Draft](https://datatracker.ietf.org/doc/html/draft-marzot-moq-client-analytics)
+* [Compare Editor's Copy to Individual Draft](https://gmarzot.github.io/draft-marzot-moq-client-analytics/#go.draft-marzot-moq-client-analytics.diff)
 
 
 ## Contributing
 
 See the
-[guidelines for contributions](https://github.com/gmarzot/draft-marzot-moq-analytics/blob/main/CONTRIBUTING.md).
+[guidelines for contributions](https://github.com/gmarzot/draft-marzot-moq-client-analytics/blob/main/CONTRIBUTING.md).
 
 The contributing file also has tips on how to make contributions, if you
 don't already know how to do that.
