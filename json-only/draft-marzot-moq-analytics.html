@@ -1066,7 +1066,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Marzot &amp; Bisht</td>
-<td class="center">Expires 8 June 2027</td>
+<td class="center">Expires 9 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1079,12 +1079,12 @@ svg {
 <dd class="internet-draft">draft-marzot-moq-analytics-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-05" class="published">5 December 2026</time>
+<time datetime="2026-12-06" class="published">6 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-08">8 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-09">9 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1125,7 +1125,7 @@ publishers to be combined at any collection point.<a href="#section-abstract-2" 
       </h2>
 <p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
 <p id="section-note.1-2">
-        The latest revision of this draft can be found at <span><a href="https://gmarzot.github.io/draft-marzot-moq-analytics/draft-marzot-moq-analytics.html">https://gmarzot.github.io/draft-marzot-moq-analytics/draft-marzot-moq-analytics.html</a></span>.
+        The latest revision of this draft can be found at <span><a href="https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-marzot-moq-analytics.html">https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-marzot-moq-analytics.html</a></span>.
         Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-marzot-moq-analytics/">https://datatracker.ietf.org/doc/draft-marzot-moq-analytics/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
 <p id="section-note.1-3">
         Discussion of this document takes place on the
@@ -1133,7 +1133,7 @@ publishers to be combined at any collection point.<a href="#section-abstract-2" 
         which is archived at <span><a href="https://mailarchive.ietf.org/arch/browse/moq/">https://mailarchive.ietf.org/arch/browse/moq/</a></span>.
         Subscribe at <span><a href="https://www.ietf.org/mailman/listinfo/moq/">https://www.ietf.org/mailman/listinfo/moq/</a></span>.<a href="#section-note.1-3" class="pilcrow">¶</a></p>
 <p id="section-note.1-4">Source for this draft and an issue tracker can be found at
-        <span><a href="https://github.com/gmarzot/draft-marzot-moq-analytics">https://github.com/gmarzot/draft-marzot-moq-analytics</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
+        <span><a href="https://github.com/gmarzot/draft-marzot-moq-client-analytics">https://github.com/gmarzot/draft-marzot-moq-client-analytics</a></span>.<a href="#section-note.1-4" class="pilcrow">¶</a></p>
 </section>
 <div id="status-of-memo">
 <section id="section-boilerplate.1">
@@ -1154,7 +1154,7 @@ publishers to be combined at any collection point.<a href="#section-abstract-2" 
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 8 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 9 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1550,27 +1550,39 @@ stall based on transport observations alone.<a href="#section-3.1-3" class="pilc
 are unsigned integers. Cumulative times are numbers in seconds.<a href="#section-3.2-2.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-3.2-2.3">Gauge:</dt>
+<dt id="section-3.2-2.3">Counter map:</dt>
           <dd style="margin-left: 1.5em" id="section-3.2-2.4">
-            <p id="section-3.2-2.4.1">A value sampled at the metric set's timestamp that may increase or decrease.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-3.2-2.4.1">A cumulative count per key. Keys are unsigned integers or text strings and
+each appears at most once. Counts are cumulative over the lifetime of the
+metric set, and a key is present only if its count is non-zero. A counter
+map is reset only with the <code>id</code> of its metric set.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-3.2-2.5">Histogram:</dt>
+<dt id="section-3.2-2.5">Gauge:</dt>
           <dd style="margin-left: 1.5em" id="section-3.2-2.6">
-            <p id="section-3.2-2.6.1">A distribution of observations made over the lifetime of the metric set; see
-<a href="#histograms" class="auto internal xref">Section 4.11</a>.<a href="#section-3.2-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-3.2-2.6.1">A value sampled at the metric set's timestamp that may increase or decrease.
+A gauge may also report a high-water mark, such as the largest location sent.<a href="#section-3.2-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-3.2-2.7">Attribute:</dt>
+<dt id="section-3.2-2.7">Histogram:</dt>
           <dd style="margin-left: 1.5em" id="section-3.2-2.8">
-            <p id="section-3.2-2.8.1">A descriptive value, such as a codec string or a state, that is not a
-measurement.<a href="#section-3.2-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-3.2-2.8.1">A distribution of observations made over the lifetime of the metric set; see
+<a href="#histograms" class="auto internal xref">Section 4.11</a>.<a href="#section-3.2-2.8.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-3.2-2.9">Attribute:</dt>
+          <dd style="margin-left: 1.5em" id="section-3.2-2.10">
+            <p id="section-3.2-2.10.1">A descriptive value, such as a codec string or a state, that is not a
+measurement.<a href="#section-3.2-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-3.2-3">Durations are expressed in seconds, bitrates in bits per second, and sizes in
+<p id="section-3.2-3">A Gauge definition <span class="bcp14">MAY</span> state how the member combines when metric sets are
+aggregated (<a href="#aggregation" class="auto internal xref">Section 6.4</a>), as one of <code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code>, or <code>none</code>.
+A gauge that does not state a rule uses <code>mean</code>.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are expressed in milliseconds since the Unix epoch,
-consistent with the MSF catalog.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+consistent with the MSF catalog.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="optionality">
@@ -1850,7 +1862,7 @@ defined by an extension to <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</s
 <dt id="section-4.2-2.13">
 <code>active</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.14">
-            <p id="section-4.2-2.14.1">Gauge. Requests currently in progress.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.14.1">Gauge. Requests currently in progress. Aggregated with <code>sum</code>.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.15">
@@ -1862,7 +1874,12 @@ defined by an extension to <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</s
 <dt id="section-4.2-2.17">
 <code>errorCodes</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.18">
-            <p id="section-4.2-2.18.1">Counter. Failed requests by error code, as a list of code and count pairs.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.18.1">Counter map, keyed by error code. Each entry gives a MoQ REQUEST_ERROR code
+and the cumulative number of failed requests that ended with that code. A
+code <span class="bcp14">MUST NOT</span> appear more than once, and entries <span class="bcp14">MUST</span> be ordered by
+ascending code. A code is present only if at least one request failed with
+it. The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code> when both members are
+present.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -1903,7 +1920,8 @@ session. The RTT members have the meanings defined in <span>[<a href="#RFC9002" 
 <dt id="section-4.3-2.9">
 <code>latestRtt</code>, <code>minRtt</code>, <code>smoothedRtt</code>, <code>rttVar</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.10">
-            <p id="section-4.3-2.10.1">Gauge, seconds. The latest_rtt, min_rtt, smoothed_rtt, and rttvar values.<a href="#section-4.3-2.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.10.1">Gauge, seconds. The latest_rtt, min_rtt, smoothed_rtt, and rttvar values.
+<code>minRtt</code> is aggregated with <code>min</code>; the others use <code>mean</code>.<a href="#section-4.3-2.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.3-2.11">
@@ -1946,7 +1964,7 @@ is available.<a href="#section-4.3-2.16.1" class="pilcrow">¶</a></p>
 <dt id="section-4.3-2.23">
 <code>streamsActive</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.3-2.24">
-            <p id="section-4.3-2.24.1">Gauge. Streams currently open.<a href="#section-4.3-2.24.1" class="pilcrow">¶</a></p>
+            <p id="section-4.3-2.24.1">Gauge. Streams currently open. Aggregated with <code>sum</code>.<a href="#section-4.3-2.24.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.3-2.25">
@@ -1993,7 +2011,11 @@ session. Byte counts in track sets count object payload bytes.<a href="#section-
 <dt id="section-4.4-2.7">
 <code>priority</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.8">
-            <p id="section-4.4-2.8.1">Gauge. The publisher priority of the track.<a href="#section-4.4-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.8.1">Attribute, 0 to 255. The publisher priority of the objects in this set, where
+a lower value is a higher priority (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>). A reporter <span class="bcp14">MUST</span> omit this
+member if it sent objects at more than one publisher priority during the
+lifetime of the set. Publisher priority is a property of an object or
+subgroup, not of a track.<a href="#section-4.4-2.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.9">
@@ -2003,40 +2025,55 @@ session. Byte counts in track sets count object payload bytes.<a href="#section-
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.11">
-<code>bytesSent</code>:</dt>
+<code>objectsSentByPriority</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.12">
-            <p id="section-4.4-2.12.1">Counter, bytes. Object payload bytes sent.<a href="#section-4.4-2.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.12.1">Counter map, keyed by publisher priority. Objects sent, per publisher
+priority.<a href="#section-4.4-2.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.13">
-<code>groupsSent</code>:</dt>
+<code>bytesSent</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.14">
-            <p id="section-4.4-2.14.1">Counter. Groups for which at least one object was sent.<a href="#section-4.4-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.14.1">Counter, bytes. Object payload bytes sent.<a href="#section-4.4-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.15">
-<code>objectsDropped</code>:</dt>
+<code>groupsSent</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.16">
-            <p id="section-4.4-2.16.1">Counter. Objects that the reporter chose not to send, for example due to a
-delivery timeout or local policy.<a href="#section-4.4-2.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.16.1">Counter. Groups for which at least one object was sent.<a href="#section-4.4-2.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.17">
-<code>streamsReset</code>:</dt>
+<code>objectsDropped</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.18">
-            <p id="section-4.4-2.18.1">Counter. Streams for this track reset by the reporter.<a href="#section-4.4-2.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.18.1">Counter. Objects that the reporter chose not to send, for example due to a
+delivery timeout or local policy.<a href="#section-4.4-2.18.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.19">
-<code>subscriptions</code>:</dt>
+<code>objectsDroppedByPriority</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.20">
-            <p id="section-4.4-2.20.1">Gauge. Active subscriptions served by this track.<a href="#section-4.4-2.20.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.20.1">Counter map, keyed by publisher priority. Objects the reporter chose not to
+send, per publisher priority.<a href="#section-4.4-2.20.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.21">
-<code>largestLocation</code>:</dt>
+<code>streamsReset</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.22">
-            <p id="section-4.4-2.22.1">Gauge. The largest group and object sent.<a href="#section-4.4-2.22.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.22.1">Counter. Streams for this track reset by the reporter.<a href="#section-4.4-2.22.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-2.23">
+<code>subscriptions</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-2.24">
+            <p id="section-4.4-2.24.1">Gauge. Active subscriptions served by this track. Aggregated with <code>sum</code>.<a href="#section-4.4-2.24.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.4-2.25">
+<code>largestLocation</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.4-2.26">
+            <p id="section-4.4-2.26.1">Gauge. The largest group and object sent. Aggregated with <code>max</code>, comparing
+group first and then object.<a href="#section-4.4-2.26.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -2108,7 +2145,8 @@ count an object as lost only because it has not yet arrived.<a href="#section-4.
 <dt id="section-4.5-2.19">
 <code>largestLocation</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.20">
-            <p id="section-4.5-2.20.1">Gauge. The largest group and object received.<a href="#section-4.5-2.20.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.20.1">Gauge. The largest group and object received. Aggregated with <code>max</code>,
+comparing group first and then object.<a href="#section-4.5-2.20.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.21">
@@ -2173,7 +2211,8 @@ group.<a href="#section-4.5-2.26.1" class="pilcrow">¶</a></p>
 <dt id="section-4.6-1.11">
 <code>priority</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.12">
-            <p id="section-4.6-1.12.1">Gauge. The subscriber priority.<a href="#section-4.6-1.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-1.12.1">Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
+where a lower value is a higher priority (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>).<a href="#section-4.6-1.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.13">
@@ -2185,8 +2224,8 @@ group.<a href="#section-4.5-2.26.1" class="pilcrow">¶</a></p>
 <dt id="section-4.6-1.15">
 <code>responseTime</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.16">
-            <p id="section-4.6-1.16.1">Gauge, seconds. Time from sending the subscription request to receiving its
-response.<a href="#section-4.6-1.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-1.16.1">Histogram, seconds. Time from sending the subscription request to receiving
+its response.<a href="#section-4.6-1.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.17">
@@ -2259,7 +2298,7 @@ member shares a name with a member of the WebRTC <code>outbound-rtp</code> or
 <dt id="section-4.7-2.17">
 <code>width</code>, <code>height</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.7-2.18">
-            <p id="section-4.7-2.18.1">Gauge, pixels. The encoded frame dimensions.<a href="#section-4.7-2.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.7-2.18.1">Gauge, pixels. The encoded frame dimensions. Aggregated with <code>max</code>.<a href="#section-4.7-2.18.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.7-2.19">
@@ -2345,7 +2384,7 @@ pipeline. This is distinct from the <code>interarrival</code> histogram of the
 <dt id="section-4.8-2.21">
 <code>width</code>, <code>height</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.8-2.22">
-            <p id="section-4.8-2.22.1">Gauge, pixels. The decoded frame dimensions.<a href="#section-4.8-2.22.1" class="pilcrow">¶</a></p>
+            <p id="section-4.8-2.22.1">Gauge, pixels. The decoded frame dimensions. Aggregated with <code>max</code>.<a href="#section-4.8-2.22.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.8-2.23">
@@ -2453,19 +2492,19 @@ after their playback time.<a href="#section-4.9-2.22.1" class="pilcrow">¶</a></
           <dt id="section-4.10-1.1">
 <code>sessions</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.10-1.2">
-            <p id="section-4.10-1.2.1">Gauge. Active sessions.<a href="#section-4.10-1.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.10-1.2.1">Gauge. Active sessions. Aggregated with <code>sum</code>.<a href="#section-4.10-1.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.10-1.3">
 <code>subscriptions</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.10-1.4">
-            <p id="section-4.10-1.4.1">Gauge. Active subscriptions.<a href="#section-4.10-1.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.10-1.4.1">Gauge. Active subscriptions. Aggregated with <code>sum</code>.<a href="#section-4.10-1.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.10-1.5">
 <code>fetches</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.10-1.6">
-            <p id="section-4.10-1.6.1">Gauge. Active FETCH requests.<a href="#section-4.10-1.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.10-1.6.1">Gauge. Active FETCH requests. Aggregated with <code>sum</code>.<a href="#section-4.10-1.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.10-1.7">
@@ -2477,7 +2516,7 @@ after their playback time.<a href="#section-4.9-2.22.1" class="pilcrow">¶</a></
 <dt id="section-4.10-1.9">
 <code>cacheBytes</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.10-1.10">
-            <p id="section-4.10-1.10.1">Gauge, bytes. Object payload bytes held in the cache.<a href="#section-4.10-1.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.10-1.10.1">Gauge, bytes. Object payload bytes held in the cache. Aggregated with <code>sum</code>.<a href="#section-4.10-1.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.10-1.11">
@@ -2846,21 +2885,31 @@ set that it reports under its own reporter <code>id</code>. In an aggregated met
             <p id="section-6.4-2.2.1">each counter is the sum of the corresponding counters;<a href="#section-6.4-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.4-2.3">
-            <p id="section-6.4-2.3.1">each histogram is the merge of the corresponding histograms, which requires
-that they use the same bounds;<a href="#section-6.4-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-6.4-2.3.1">each counter map is the sum of the corresponding entries, over the union of
+their keys;<a href="#section-6.4-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.4-2.4">
-            <p id="section-6.4-2.4.1">each gauge is the mean of the corresponding gauges; and<a href="#section-6.4-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-6.4-2.4.1">each histogram is the merge of the corresponding histograms, which requires
+that they use the same bounds;<a href="#section-6.4-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.4-2.5">
-            <p id="section-6.4-2.5.1">an attribute is included only if it has the same value in every combined
-set.<a href="#section-6.4-2.5.1" class="pilcrow">¶</a></p>
+            <p id="section-6.4-2.5.1">each gauge is combined using the rule stated in its definition, and is
+omitted when that rule is <code>none</code> or when any combined set does not report it.
+A <code>mean</code> is weighted by the <code>sources</code> of each set, which is 1 for a metric set
+that is not itself aggregated; and<a href="#section-6.4-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.6">
+            <p id="section-6.4-2.6.1">an attribute is included only if it has the same value in every combined
+set.<a href="#section-6.4-2.6.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-6.4-3">A relay chooses which metric sets to combine, and <span class="bcp14">MUST NOT</span> combine sets from
+<p id="section-6.4-3">The <code>timestamp</code> of an aggregated metric set is the time at which the
+aggregation was performed. A relay <span class="bcp14">SHOULD NOT</span> combine metric sets whose
+<code>timestamp</code> values differ by more than the reporting interval in effect.<a href="#section-6.4-3" class="pilcrow">¶</a></p>
+<p id="section-6.4-4">A relay chooses which metric sets to combine, and <span class="bcp14">MUST NOT</span> combine sets from
 reporters whose reports it is not permitted to read. An aggregated metric set is
 a claim by the aggregating relay and <span class="bcp14">MUST NOT</span> be presented as the observation of
-any single reporter.<a href="#section-6.4-3" class="pilcrow">¶</a></p>
+any single reporter.<a href="#section-6.4-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="redirection">
@@ -2919,29 +2968,34 @@ authorize publishing.<a href="#section-6.6-2.4.1" class="pilcrow">¶</a></p>
 <p id="section-6.6-3">When <code>connectionUri</code> is absent, MSF specifies that the subscriber reuses the
 session on which it received the catalog, which results in reverse-path
 delivery (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>).<a href="#section-6.6-3" class="pilcrow">¶</a></p>
-<p id="section-6.6-4">This document defines two additional track object fields:<a href="#section-6.6-4" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-6.6-5">
-          <dt id="section-6.6-5.1">
+<p id="section-6.6-4">Analytics are opt-in and are never enabled by default. A subscriber <span class="bcp14">MUST NOT</span>
+publish an analytics track unless its configuration enables reporting, and a
+catalog that declares such a track does not by itself enable it. Whether a
+player reports analytics, and which metric sets it reports, are local
+configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>) and are not negotiated in the catalog.<a href="#section-6.6-4" class="pilcrow">¶</a></p>
+<p id="section-6.6-5">This document defines two additional track object fields:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-6.6-6">
+          <dt id="section-6.6-6.1">
 <code>metricSets</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-6.6-5.2">
-            <p id="section-6.6-5.2.1">An array of metric set types the subscriber is asked to report. A subscriber
+          <dd style="margin-left: 1.5em" id="section-6.6-6.2">
+            <p id="section-6.6-6.2.1">An array of metric set types the subscriber is asked to report. A subscriber
 <span class="bcp14">SHOULD</span> report the requested sets that it can measure, and <span class="bcp14">SHOULD NOT</span> report
-other sets.<a href="#section-6.6-5.2.1" class="pilcrow">¶</a></p>
+other sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-6.6-5.3">
+<dt id="section-6.6-6.3">
 <code>reportInterval</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-6.6-5.4">
-            <p id="section-6.6-5.4.1">The requested time between reports, in integer milliseconds.<a href="#section-6.6-5.4.1" class="pilcrow">¶</a></p>
+          <dd style="margin-left: 1.5em" id="section-6.6-6.4">
+            <p id="section-6.6-6.4.1">The requested time between reports, in integer milliseconds.<a href="#section-6.6-6.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-6.6-6">The <code>namespace</code> and <code>name</code> fields give the analytics track. The <code>namespace</code>
+<p id="section-6.6-7">The <code>namespace</code> and <code>name</code> fields give the analytics track. The <code>namespace</code>
           <span class="bcp14">MAY</span> contain the placeholder <code>%reporterId%</code>, which the subscriber replaces with
-its reporter <code>id</code>.<a href="#section-6.6-6" class="pilcrow">¶</a></p>
-<p id="section-6.6-7">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
+its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
+<p id="section-6.6-8">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-8" class="pilcrow">¶</a></p>
 <span id="name-catalog-requesting-analytic"></span><figure id="figure-2">
-          <div class="lang-json sourcecode" id="section-6.6-8.1">
+          <div class="lang-json sourcecode" id="section-6.6-9.1">
 <pre>
 "publishTracks": [
   {
@@ -2961,10 +3015,10 @@ its reporter <code>id</code>.<a href="#section-6.6-6" class="pilcrow">¶</a></p>
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
 <a href="#name-catalog-requesting-analytic" class="selfRef">Catalog Requesting Analytics</a>
           </figcaption></figure>
-<p id="section-6.6-9">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
+<p id="section-6.6-10">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
 catalogs. A catalog <span class="bcp14">MAY</span> declare several analytics tracks, for example one with
 a short interval for QoE metrics and one with a long interval for transport
-metrics.<a href="#section-6.6-9" class="pilcrow">¶</a></p>
+metrics.<a href="#section-6.6-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="configured">
@@ -3080,7 +3134,9 @@ by underscores; and<a href="#section-8-2.3.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
 <p id="section-8-3">For example, <code>objectsLost</code> in an <code>inbound-track</code> set is exported as
-<code>moq_inbound_track_objects_lost_total</code>. Histograms map to explicit bucket
+<code>moq_inbound_track_objects_lost_total</code>. A counter map maps to one series per
+key, with the key exported as a label named after the key field, for example
+<code>moq_requests_error_codes_total{code="1"}</code>. Histograms map to explicit bucket
 histograms. Identifying attributes such as <code>kind</code> or <code>trackName</code> <span class="bcp14">MAY</span> be exported
 as labels, subject to the guidance in <a href="#cardinality" class="auto internal xref">Section 3.5</a>.<a href="#section-8-3" class="pilcrow">¶</a></p>
 <p id="section-8-4">qlog <span>[<a href="#MOQ-QLOG" class="cite xref">MOQ-QLOG</a>]</span> is better suited than metric sets for event traces and
@@ -3629,16 +3685,20 @@ transport-set = {
 
 delivery-mode = "subgroup" / "datagram" / "mixed"
 
+priority-count = [priority: uint .le 255, count: counter]
+
 outbound-track-set = {
   set-common&lt;"outbound-track"&gt;,
   track-ref,
   ? sessionId: tstr,
   ? deliveryMode: delivery-mode,
-  ? priority: uint,
+  ? priority: uint .le 255,
   ? objectsSent: counter,
+  ? objectsSentByPriority: [* priority-count],
   ? bytesSent: counter,
   ? groupsSent: counter,
   ? objectsDropped: counter,
+  ? objectsDroppedByPriority: [* priority-count],
   ? streamsReset: counter,
   ? subscriptions: uint,
   ? largestLocation: location,
@@ -3673,9 +3733,9 @@ subscription-set = {
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
   ? forward: bool,
-  ? priority: uint,
+  ? priority: uint .le 255,
   ? groupOrder: "ascending" / "descending",
-  ? responseTime: seconds,
+  ? responseTime: histogram,
   ? repairRequests: counter,
   * ext-key =&gt; any,
 }
@@ -3767,29 +3827,55 @@ extension-set = {
       </h2>
 <p id="appendix-B-1">This section is to be removed before publishing as an RFC.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
 <p id="appendix-B-2">The following questions are open for discussion:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
-<p id="appendix-B-3">1.Which metric sets and members belong in a base set that all reporters are
-   expected to support?
-2.Should a future binary encoding use the numeric identifiers of the registry
-   as map keys, which reduces size but makes its keys differ from the JSON
-   names, or should it keep the JSON names?
-3.Should histograms and counters support delta temporality in addition to
-   cumulative temporality?
-4.MSF currently lists packaging values without a registry, and defines the
-   <code>metrics</code> role by reference to <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. Should MSF establish a
-   packaging registry and generalize the <code>metrics</code> role, or should this document
-   define its own role?
-5.Should a catalog be able to request, or forbid, aggregation of its analytics
-   at relays?
-6.How should track namespaces, which are tuples of byte strings in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, be
-   represented when they are not valid text?
-7.Which members of the feedback reports in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span> should be aligned
-   with members defined here?
-8.What clock synchronization should be assumed for <code>latency</code> and
-   <code>liveLatency</code>?
-9.How should an aggregated metric set represent the distribution of a gauge
-    across reporters, rather than only its mean?
-10.Should a server also be able to send a correlation ID, for example so that
-    the edge relay assigns it?<a href="#appendix-B-3" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="normal type-1" id="appendix-B-3">
+<li id="appendix-B-3.1">
+          <p id="appendix-B-3.1.1">Which metric sets and members belong in a base set that all reporters are
+expected to support?<a href="#appendix-B-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.2">
+          <p id="appendix-B-3.2.1">Should a future binary encoding use the numeric identifiers of the registry
+as map keys, which reduces size but makes its keys differ from the JSON
+names, or should it keep the JSON names?<a href="#appendix-B-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.3">
+          <p id="appendix-B-3.3.1">Should histograms and counters support delta temporality in addition to
+cumulative temporality?<a href="#appendix-B-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.4">
+          <p id="appendix-B-3.4.1">MSF lists packaging values in a table without a registry, and its
+<code>moqmetrics</code> value refers to <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. This document keeps the distinct
+<code>moqanalytics</code> packaging value, because analytics delivery is optional and
+can be enabled independently of that document, but <code>moqanalytics</code> does not
+appear in the MSF table. Should MSF establish a packaging registry, in which
+this document registers <code>moqanalytics</code>, or should MSF generalize its table to
+admit values defined by other documents?<a href="#appendix-B-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.5">
+          <p id="appendix-B-3.5.1">Should a catalog be able to request, or forbid, aggregation of its analytics
+at relays?<a href="#appendix-B-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.6">
+          <p id="appendix-B-3.6.1">How should track namespaces, which are tuples of byte strings in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, be
+represented when they are not valid text?<a href="#appendix-B-3.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.7">
+          <p id="appendix-B-3.7.1">Which members of the feedback reports in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span> should be aligned
+with members defined here?<a href="#appendix-B-3.7.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.8">
+          <p id="appendix-B-3.8.1">What clock synchronization should be assumed for <code>latency</code> and
+<code>liveLatency</code>?<a href="#appendix-B-3.8.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.9">
+          <p id="appendix-B-3.9.1">Should an aggregator also report a distribution for gauges that it samples
+repeatedly, such as <code>bufferLevel</code> or <code>availableBitrate</code>, or is a merged
+gauge sufficient for a collector that also receives the unaggregated sets?<a href="#appendix-B-3.9.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.10">
+          <p id="appendix-B-3.10.1">Should a server also be able to send a correlation ID, for example so that
+the edge relay assigns it?<a href="#appendix-B-3.10.1" class="pilcrow">¶</a></p>
+</li>
+      </ol>
 </section>
 </div>
 <div id="acknowledgments">
