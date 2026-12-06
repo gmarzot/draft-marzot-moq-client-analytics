@@ -296,7 +296,8 @@ The principal operational scope is normally the track. Group and object
 identifiers are useful for local correlation and debugging, but are not
 suitable as dimensions of a time series. Reporters SHOULD aggregate group- and
 object-level observations into counters or histograms, as the metric sets in
-this document do.
+this document do. A `userId` ({{report}}) is likewise not suitable as a
+dimension of a time series.
 
 Track namespaces and track names can reveal content and viewing behavior, and
 can have high cardinality across a deployment. A reporter MAY omit `namespace`
@@ -779,7 +780,10 @@ fields:
 
 `reporter`:
 : A map containing the reporter `id` and its `role`: `publisher`,
-  `subscriber`, or `relay`.
+  `subscriber`, or `relay`. It MAY also contain a `userId`, an opaque identifier
+  of the user that the application supplies, for example from the accounts of
+  its service. How a `userId` is assigned and how long it persists are outside
+  the scope of this document.
 
 `generatedAt`:
 : The time the report was generated, in milliseconds since the Unix epoch.
@@ -1298,6 +1302,10 @@ Reporters SHOULD report track names only when they are needed
 individual detail is not needed, and SHOULD document retention policies for
 subscriber metrics.
 
+A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
+NOT include one unless its application or configuration supplies it, and
+collectors SHOULD treat it as personal data.
+
 The correlation ID links a subscriber's reports to a relay's records of the
 same session. It is generated per session ({{correlation-id}}) so that it does
 not link a subscriber's sessions to one another. Aggregation at a relay
@@ -1355,6 +1363,7 @@ metric-report = {
 reporter = {
   id: tstr,
   role: "publisher" / "subscriber" / "relay",
+  ? userId: tstr,
   * ext-key => any,
 }
 
