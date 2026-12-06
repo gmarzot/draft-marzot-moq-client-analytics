@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-04T00:40:14.724077+00:00",
+  "timestamp": "2026-12-06T06:52:28.448218+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -54,7 +54,100 @@
       "color": "ffffff"
     }
   ],
-  "issues": [],
+  "issues": [
+    {
+      "number": 4,
+      "id": "I_kwDOUtX1cM8AAAABlDqVcg",
+      "title": "Averaging maybe the wrong way to aggregate many gauges",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/issues/4",
+      "state": "CLOSED",
+      "author": "altanai",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "\n Averaging averages without counting original reporters ..\n\n```\n* the `sources` member MUST give the number of metric sets combined;\n* each counter is the sum of the corresponding counters;\n* each histogram is the merge of the corresponding histograms, which requires\n  that they use the same bounds;\n* each gauge is the mean of the corresponding gauges; and\n* an attribute is included only if it has the same value in every combined\n  set.\n```\n\nCan we give each gauge member an aggregation rule (sum, mean, or max) ?",
+      "createdAt": "2026-12-04T00:44:12Z",
+      "updatedAt": "2026-12-05T04:46:37Z",
+      "closedAt": "2026-12-05T04:46:37Z",
+      "comments": [
+        {
+          "author": "gmarzot",
+          "authorAssociation": "OWNER",
+          "body": "Agreed \u2014 and fixed in #7.\n\nRather than adding a distribution field, the fix states the merge rule in each gauge definition: `mean` by default, `min`/`max` for extremal members, `sum` for count-like members (`heldTime`, `objectsLate`), and `first`/`last` for dimensional members (`width`, `height`, `largestLocation`).\n\n\u00a7Aggregation now says the rule is stated per member rather than \"each gauge is the mean\", that means are weighted by each set's `sources` so a reporter that merged three sources does not count triple when cascaded, and that combined sets are bounded in timestamp skew.\n\nAll 28 gauge definitions now state a rule, and a cross-check script compares every `## <type>` member definition against its CDDL set (10/10 match).\n",
+          "createdAt": "2026-12-04T23:44:45Z",
+          "updatedAt": "2026-12-04T23:44:45Z"
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "id": "I_kwDOUtX1cM8AAAABlDuLWg",
+      "title": "Wrong Data type for priority",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/issues/5",
+      "state": "CLOSED",
+      "author": "altanai",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": " Gauge gets treated like a number you can average and plot. Priority isn't that kind of number.\n`priority: : Gauge. The publisher priority of the track.`\n\nit should br an attribute \n```\nAttribute:\n: A descriptive value, such as a codec string or a state, that is not a\n  measurement.\n```",
+      "createdAt": "2026-12-04T00:49:31Z",
+      "updatedAt": "2026-12-05T04:46:38Z",
+      "closedAt": "2026-12-05T04:46:38Z",
+      "comments": [
+        {
+          "author": "altanai",
+          "authorAssociation": "COLLABORATOR",
+          "body": "additionally the draft reads \n```\n* each gauge is the mean of the corresponding gauges; and\n* an attribute is included only if it has the same value in every combined\n  set.\n```\nso if a relay combines one subscription at priority 0 with one at 128, the Gauge rule reports 64, a priority nobody used. The Attribute rule gives the right result like .... keep 128 if every set agrees, otherwise drop it.",
+          "createdAt": "2026-12-04T00:51:08Z",
+          "updatedAt": "2026-12-04T00:51:08Z"
+        },
+        {
+          "author": "altanai",
+          "authorAssociation": "COLLABORATOR",
+          "body": "thinking more Priority is far more useful as a label. You'd want to see `objectsDropped` or `heldTime` broken down by priority, not a graph of `moq_outbound_track_priority` going up and down. It also has at most 256 values, so it's safe to use as a label ?!",
+          "createdAt": "2026-12-04T00:52:23Z",
+          "updatedAt": "2026-12-04T00:52:23Z"
+        },
+        {
+          "author": "gmarzot",
+          "authorAssociation": "OWNER",
+          "body": "Two different cases, and your fix is right for one of them. Fixed in #7.\n\n**`subscription.priority` \u2192 `Attribute`.** One value per subscription, ordinal, not a measurement. Done as proposed; the CDDL was already `uint .le 255`.\n\n**`outbound-track.priority` cannot be a track-level scalar at all.** Publisher priority in MoQT is a property of each schedulable object (subgroup header, datagram), with `DEFAULT_PUBLISHER_PRIORITY` as the subscription-level default that individual objects can override. A track that sends at several priorities cannot be described by one number, and a mean is a number no scheduler consumes \u2014 which is why you saw 64.\n\nSo the member stays an `Attribute`, defined as *the* priority when every object on the track used one priority, and it MUST be omitted otherwise. Two counter maps keyed by priority, `objectsSentByPriority` and `objectsDroppedByPriority`, carry the breakdown so a multi-priority sender is fully representable.\n\nIf you would rather not ship the maps in `-00`, say so and I will defer them to `-01`; the attribute fix stands either way.\n",
+          "createdAt": "2026-12-04T23:44:46Z",
+          "updatedAt": "2026-12-04T23:44:46Z"
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "id": "I_kwDOUtX1cM8AAAABlDy42w",
+      "title": "Error Code Datatype",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/issues/6",
+      "state": "CLOSED",
+      "author": "altanai",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "`errorCodes: : Counter. Failed requests by error code, as a list of code and count pairs.`  but \nCDDL says `? errorCodes: [* [code: uint, count: counter]],`\n\n\nIn my opinion it should stay a Counter, one cumulative count per error code, with the code as a label for example \n\n```\nmoq_requests_error_codes_total{code=\"404\"} 12\nmoq_requests_error_codes_total{code=\"500\"} 3\n```\n\nso the definition could read something like \n```\nerrorCodes:\n: Counter, labeled by error code. Each entry pairs an error code with the\n  cumulative number of failed requests that ended with that code. Each code\n  appears at most once, and the sum of the counts SHOULD equal `failed`.\n```",
+      "createdAt": "2026-12-04T00:56:04Z",
+      "updatedAt": "2026-12-05T04:46:37Z",
+      "closedAt": "2026-12-05T04:46:37Z",
+      "comments": [
+        {
+          "author": "gmarzot",
+          "authorAssociation": "OWNER",
+          "body": "You are right that the prose contradicts the CDDL, and the CDDL is the intended shape. Fixed in #7.\n\nRather than \"Counter, labeled by error code\" \u2014 there is no labeling concept anywhere in the data model \u2014 I added a `Counter map` value type: a cumulative count per key, each key at most once, reset only with the `id` of its metric set. `errorCodes` is then defined as a counter map keyed by MoQ REQUEST_ERROR code, ordered by ascending code, present only when at least one request failed with that code, and its counts SHOULD sum to `failed`.\n\nA JSON object was tempting but wrong here: numeric keys become strings, duplicate detection disappears, ordering becomes unspecified, and it breaks the byte-for-byte round-trip promise in \u00a7Aggregation.\n\nOne correction to the example in the issue: 404 and 500 are HTTP status codes, not MoQ REQUEST_ERROR codes, so they would not appear in `errorCodes`.\n",
+          "createdAt": "2026-12-04T23:44:47Z",
+          "updatedAt": "2026-12-04T23:44:47Z"
+        }
+      ]
+    }
+  ],
   "pulls": [
     {
       "number": 1,
@@ -138,6 +231,206 @@
       "mergedBy": "gmarzot",
       "mergeCommit": {
         "oid": "25c4604e5708e0fd9cf475fd1417c038547acd4a"
+      },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 7,
+      "id": "PR_kwDOUtX1cM8AAAABUSNHzA",
+      "title": "Define value semantics and gauge aggregation rules",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/7",
+      "state": "MERGED",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "## What this changes\n\nFixes the three reported defects, plus two of the same class found while checking every value-type definition against the CDDL.\n\n### `errorCodes` is not a `Counter` (#6)\n\nThe prose said the member was a `Counter`, but \u00a7Value Types defines a Counter as a single cumulative integer and the CDDL has always been an array of `[code, count]` pairs. This adds a **`Counter map`** value type \u2014 the shape the CDDL already required \u2014 and defines `errorCodes` in its terms: each code appears at most once, entries are ordered by ascending code, a code is present only if at least one request failed with it, and the sum SHOULD equal `failed` when both members are present.\n\nA JSON object was considered and rejected: numeric keys become strings, duplicate detection disappears, ordering becomes unspecified, and it breaks the byte-for-byte round-trip promise in \u00a7Aggregation.\n\n### `priority` is not a gauge (#5)\n\n- `subscription.priority` is one value per subscription and it is ordinal, not a measurement: now an `Attribute`. The CDDL was already `uint .le 255`; this is a change in the value column only.\n- `outbound-track.priority` cannot be a track-level scalar at all. In MoQT, publisher priority is a property of each schedulable object (subgroup header, datagram), with `DEFAULT_PUBLISHER_PRIORITY` as the subscription-level default that individual objects can override. A track-level mean is a number no scheduler consumes \u2014 which is exactly what #5 observed (mean 64).\n\n  The member therefore stays an `Attribute`, defined as *the* priority when the track sent every object at one priority, and it MUST be omitted otherwise. Two counter maps, `objectsSentByPriority` and `objectsDroppedByPriority`, carry the breakdown so a multi-priority sender is fully representable.\n\n### Gauge aggregation (#4)\n\nEvery gauge definition now states its merge rule. The default is `mean`; `min` and `max` cover extremal members (`minRtt`, `maxRtt`), `sum` covers count-like members (`heldTime`, `objectsLate`), and `first`/`last` cover dimensional members (`width`, `height`, `largestLocation`). \u00a7Aggregation now says the rule is stated per member rather than \"each gauge is the mean\", that means are weighted by the `sources` of each set so a three-source set does not count triple when cascaded, and that combined sets are bounded in timestamp skew.\n\n### Same-class findings\n\n- `subscription.responseTime` was declared a gauge, but the requests set already carries a histogram and its siblings `requests`/`failed` are counters; made a `Histogram` so a mean and percentiles can both be reported.\n- `outbound-track.largestLocation` is structured and cannot be averaged; aggregation rule is `last`.\n\n## Compatibility\n\nNo wire-format change. Every existing member keeps its CDDL type; the only additions are the optional `objectsSentByPriority` and `objectsDroppedByPriority` counter maps and the `priority-count` typedef. This can land before `-00` at zero interop cost.\n\n## Verification\n\n- `make` (kramdown-rfc 1.7 \u2192 xml2rfc) builds cleanly.\n- `make idnits` reports **0 errors**. The 3 remaining warnings are the expected normative references to Internet-Drafts; the 2 comments are template artifacts (a no-break space in the author block and kramdown-rfc line PIs).\n- A cross-check script compares every `## <type>` member definition against its CDDL set: 10/10 sections match, and all 28 gauge definitions now state an aggregation rule.\n\nCloses #4.\nCloses #5.\nCloses #6.\n",
+      "createdAt": "2026-12-04T23:44:39Z",
+      "updatedAt": "2026-12-05T04:46:36Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "25c4604e5708e0fd9cf475fd1417c038547acd4a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "value-semantics",
+      "headRefOid": "7511b9905931821b18e06ae7cedbb04fd9abd860",
+      "closedAt": "2026-12-05T04:46:35Z",
+      "mergedAt": "2026-12-05T04:46:35Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "57b19a5a0a6308262aa8888cc43f032b45dc4393"
+      },
+      "comments": [],
+      "reviews": [
+        {
+          "id": "PRR_kwDOUtX1cM8AAAABcXth9A",
+          "commit": {
+            "abbreviatedOid": "7511b99"
+          },
+          "author": "altanai",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-05T00:22:40Z",
+          "updatedAt": "2026-12-05T00:22:40Z",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "id": "PR_kwDOUtX1cM8AAAABUSNJzA",
+      "title": "Add the required isLive field to the catalog example",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/8",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "## What this changes\n\nMSF requires `isLive` on every track object (\u00a75.2.4.1 of draft-ietf-moq-msf-02), and a `publishTracks` entry follows the same structure as any other track object (\u00a75.1.5). The catalog example in \u00a7Catalog-Directed Delivery omitted it.\n\nThis is not cosmetic: a strict parser rejects the entire catalog when a track lacks `isLive`, so the example as written hides the failure of every track in the same catalog.\n\n- Adds `\"isLive\": true` to the example.\n- States the requirement next to the example so it does not regress.\n\n## Verification\n\n- The JSON fragment parses with `json.loads`, with `isLive` present.\n- `make` builds cleanly; `make idnits` reports 0 errors (3 expected normative-reference warnings, 2 template comments).\n\nNo wire-format or semantic change to this document; this only makes the example a valid MSF catalog.\n",
+      "createdAt": "2026-12-04T23:44:42Z",
+      "updatedAt": "2026-12-05T00:04:26Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "25c4604e5708e0fd9cf475fd1417c038547acd4a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "catalog-islive",
+      "headRefOid": "6cb8a20bdc018a0b0733fcb2cb68a18472570d27",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 9,
+      "id": "PR_kwDOUtX1cM8AAAABUSNbfA",
+      "title": "Require opt-in consent for analytics and record the packaging decision",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/9",
+      "state": "MERGED",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "## What this changes\n\n- States in \u00a7Catalog-Directed Delivery that analytics are opt-in and never enabled by default: a subscriber publishes an analytics track only when its local configuration enables reporting, and a catalog that declares the track does not enable it. Whether a player reports, and which metric sets it reports, are local configuration and are not negotiated in the catalog.\n- Rewrites Open Issue 5 to record the decision to keep `moqanalytics` rather than reuse MSF's `moqmetrics` (which refers to a different document), and reframes the question as whether MSF should establish a packaging registry this document can register in.\n\n## Why\n\n`moqanalytics` is not in the MSF packaging table, so a catalog that uses it is valid only in the optional analytics flow. That flow must not start by default: reporting metrics is a privacy-relevant choice the player makes, not a consequence of receiving a catalog.\n\n## Verification\n\n- `make` builds cleanly; `make idnits` reports 0 errors (3 expected normative-reference warnings, 2 template comments).\n- `{{MOQMETRICS}}` resolves in the built text.\n\nNo wire-format change.",
+      "createdAt": "2026-12-04T23:45:12Z",
+      "updatedAt": "2026-12-05T04:50:27Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "25c4604e5708e0fd9cf475fd1417c038547acd4a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "analytics-optin",
+      "headRefOid": "6b6234cadf3237951b6a8bcf74fe4853cc7b302e",
+      "closedAt": "2026-12-05T04:50:27Z",
+      "mergedAt": "2026-12-05T04:50:27Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "b7b7b0e6502a6b32b53455232dbe519f634f1d27"
+      },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 10,
+      "id": "PR_kwDOUtX1cM8AAAABUSU0NQ",
+      "title": "Point the venue and README at the renamed repository",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/10",
+      "state": "MERGED",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [
+        "gmarzot"
+      ],
+      "labels": [],
+      "body": "The repository was renamed to `draft-marzot-moq-client-analytics`, but the draft front matter and README still named the old repository.\n\n- `venue.github` and `venue.latest` now name the current repository and the Pages site that actually serves this draft.\n- The two README editor's-copy links point at the same site.\n\nVerified: the old Pages URL returns 404, the new one returns 200. `make` builds cleanly and `make idnits` reports 0 errors.\n\nDeliberately unchanged: `docname` and the Datatracker links. The draft name is a separate decision, and renaming after `-00` would cost a new draft name.",
+      "createdAt": "2026-12-04T23:56:36Z",
+      "updatedAt": "2026-12-05T04:44:03Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "25c4604e5708e0fd9cf475fd1417c038547acd4a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "venue-urls",
+      "headRefOid": "5fc330a5c5fe59c8d78d51e36ca5d40defc8f1da",
+      "closedAt": "2026-12-05T04:44:03Z",
+      "mergedAt": "2026-12-05T04:44:03Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "6e57aab2310ef917cb9b5ebe93e59d39028840e5"
+      },
+      "comments": [],
+      "reviews": [
+        {
+          "id": "PRR_kwDOUtX1cM8AAAABcXtwEQ",
+          "commit": {
+            "abbreviatedOid": "5fc330a"
+          },
+          "author": "altanai",
+          "authorAssociation": "COLLABORATOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-05T00:23:07Z",
+          "updatedAt": "2026-12-05T00:23:07Z",
+          "comments": []
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "id": "PR_kwDOUtX1cM8AAAABUShssg",
+      "title": "Define JSON as the only encoding and leave room for future encodings",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/11",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "## What this changes\n\n- `## Data Model and Encodings` now defines **one** encoding: JSON\n  (`application/moq-analytics+json`, RFC 8259), matching the MSF catalog.\n  Reporters and collectors MUST implement it.\n- CBOR is no longer a defined encoding: it leaves the normative reference list\n  (it stays as an informative example of a self-describing binary encoding),\n  the IANA media-type request, and the catalog example's `mimeType`.\n- The extensibility seam is made explicit. An additional encoding must: have\n  its own media type; represent every CDDL-conforming Metric Report such that\n  conversion to JSON preserves metric sets, members and values; carry\n  extensions in a skippable, JSON-convertible form; and MAY use the registry's\n  numeric identifiers. It is selected by catalog `mimeType` or local\n  configuration, and relays/collectors can convert between encodings losslessly.\n- The value restriction is restated for future encoders (no byte strings, tags,\n  other simple values, or non-finite floats), and the guidance that a future\n  binary encoding should be self-describing is kept as rationale, not as a\n  requirement to implement CBOR.\n- Open Issues: the \"both encodings mandatory?\" question is resolved and\n  removed; the numeric-key question is reframed for a future binary encoding.\n\n## Why\n\nEvery artifact in this problem space is JSON: the MSF catalog, the metrics draft\n(`draft-jennings-moq-metrics`), the MoQ CMCD draft, and CMCD/CMSD (CTA-5004 /\nCTA-5006). MoQT itself carries control messages in a custom binary framing and\nmentions neither JSON nor CBOR. The one design this document cites, qlog,\nseparates model from encoding but specifies JSON Text Sequences normatively.\nFor an optional analytics flow with low report rates, requiring every reporter\nto implement a second codec costs real implementation effort and buys nothing\nthat the catalog's `mimeType` selection does not already provide.\n\n## Merge order\n\nThis PR and #7 / #9 both edit the Open Issues list, so whichever merges second\nneeds a trivial text resolution (the list is renumbered here: the retired\n\"both encodings\" question is removed and the numeric-key question is reframed).\nLanding #7 and #9 first and rebasing this branch is the simplest order.\n\n## Verification\n\n- `make` clean (kramdown-rfc + xml2rfc txt/html).\n- `make idnits`: 0 errors; the 3 warnings and 2 comments are pre-existing and\n  unrelated (unused `LOC` reference, two normative references to I-Ds,\n  non-ASCII line, line PI).\n- `grep -c \"moq-analytics+cbor\"` in the rendered text: 0. `+json` present in\n  the encoding definition, the catalog example and the IANA request.\n- No change to the CDDL data model, the wire usage of tracks, or the opt-in\n  rule: this is a scope reduction on encodings only.",
+      "createdAt": "2026-12-05T00:15:04Z",
+      "updatedAt": "2026-12-05T00:15:48Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "25c4604e5708e0fd9cf475fd1417c038547acd4a",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "json-only",
+      "headRefOid": "c3cc944699211794e9607cad739d4e4663dab063",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 12,
+      "id": "PR_kwDOUtX1cM8AAAABUSp_Cw",
+      "title": "Move the document to the draft-marzot-moq-client-analytics name",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/12",
+      "state": "MERGED",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "## What this changes\n\nMoves the document fully to `draft-marzot-moq-client-analytics`, matching the\nrepository name:\n\n- `draft-marzot-moq-analytics.md` \u2192 `draft-marzot-moq-client-analytics.md`\n  (`git mv`, so history follows the file);\n- `docname: draft-marzot-moq-client-analytics-latest`;\n- `venue.latest` \u2192 `.../draft-marzot-moq-client-analytics/draft-marzot-moq-client-analytics.html`;\n- README links (Editor's Copy, Datatracker page, individual draft, diff view,\n  contribution guidelines), `LICENSE.md`, `.github/CODEOWNERS`, `.gitignore`.\n\nBuild output is now `draft-marzot-moq-client-analytics.{txt,html}`, and the\nrendered text contains no reference to the old name.\n\n## Why now\n\nDatatracker has registered neither name, so the rename costs nothing today; once\n`-00` is uploaded the name is fixed for the life of the draft. The repository\nwas already renamed, which left `docname` and the Pages URL pointing at a name\nthe project no longer uses.\n\n## Merge order\n\nStacked on #10 (`venue-urls`) so this diff is only the rename; retarget to\n`main` when #10 lands. #7 / #9 / #11 still edit the old path, and git will\nfollow the rename when they merge, but landing this last keeps that mechanical.\n\n## Verification\n\n- `make` clean: kramdown-rfc + xml2rfc txt/html under the new name.\n- `grep -c \"draft-marzot-moq-analytics\"` in the new rendered text: 0.\n- No change to the data model, CDDL, or any normative text.\n",
+      "createdAt": "2026-12-05T00:28:06Z",
+      "updatedAt": "2026-12-05T04:45:25Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "venue-urls",
+      "baseRefOid": "5fc330a5c5fe59c8d78d51e36ca5d40defc8f1da",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "docname-client-analytics",
+      "headRefOid": "e4e9f5b7d1ebb8109269f9b90d87cc53f32167d5",
+      "closedAt": "2026-12-05T04:45:25Z",
+      "mergedAt": "2026-12-05T04:45:25Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "04a76694f088113c04c4a28f5ac2e2139d28b58a"
       },
       "comments": [],
       "reviews": []
