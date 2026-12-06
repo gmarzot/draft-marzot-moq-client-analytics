@@ -42,6 +42,14 @@ normative:
   CBOR: RFC8949
   CDDL: RFC8610
   RFC9002:
+  ISO3166:
+    title: "Codes for the representation of names of countries and their subdivisions"
+    target: https://www.iso.org/iso-3166-country-codes.html
+    author:
+      org: International Organization for Standardization
+    seriesinfo:
+      ISO: "3166"
+    date: false
 
 informative:
   LOC: I-D.ietf-moq-loc
@@ -709,6 +717,13 @@ subscriber. All of its members require a playback model.
 `totalStallTime`:
 : Counter, seconds. Time spent stalled after startup.
 
+`pauseCount`:
+: Counter. Times that playback was paused after startup.
+
+`totalPauseTime`:
+: Counter, seconds. Time spent paused after startup. This time is not included
+  in `totalStallTime`.
+
 `nonRendered`:
 : Counter. Objects received but not rendered, for example because they arrived
   after their playback time.
@@ -783,7 +798,8 @@ fields:
   `subscriber`, or `relay`. It MAY also contain a `userId`, an opaque identifier
   of the user that the application supplies, for example from the accounts of
   its service. How a `userId` is assigned and how long it persists are outside
-  the scope of this document.
+  the scope of this document. It MAY also contain the `client` and `location`
+  maps described in {{client}}.
 
 `generatedAt`:
 : The time the report was generated, in milliseconds since the Unix epoch.
@@ -798,6 +814,24 @@ fields:
 A reporter SHOULD include in each report every metric set that has changed since
 the previous report. Because counters are cumulative, a lost report reduces the
 time resolution of the data but does not lose counts.
+
+## Client and Location {#client}
+
+The `client` map describes the software and device of the reporter. Each of its
+fields is OPTIONAL, and a reporter MUST omit a field that it cannot determine:
+
+* `appName` and `appVersion`: the application, such as a media player;
+* `browserName`, `browserVendor`, and `browserVersion`: the web browser that the
+  application runs in, if any;
+* `osName` and `osVersion`: the operating system; and
+* `deviceType`: one of `desktop`, `phone`, `tablet`, `tv`, or `other`. A laptop
+  is a `desktop`, and a set-top box is a `tv`.
+
+The `location` map gives the approximate location of the reporter, as supplied
+by its application. It contains a `country`, which is an ISO 3166-1 alpha-2 code
+such as `US`, and OPTIONALLY a `region`, which is an ISO 3166-2 subdivision code
+such as `US-AZ` {{ISO3166}}. It does not carry a more precise location. How the
+application determines the location is outside the scope of this document.
 
 ## Data Model and Encodings {#encodings}
 
@@ -1306,6 +1340,11 @@ A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
 NOT include one unless its application or configuration supplies it, and
 collectors SHOULD treat it as personal data.
 
+The `client` and `location` maps ({{client}}) can help to identify a user,
+particularly in combination. A reporter SHOULD include only the fields that the
+collector needs, and MUST NOT include a `location` unless its application or
+configuration supplies it.
+
 The correlation ID links a subscriber's reports to a relay's records of the
 same session. It is generated per session ({{correlation-id}}) so that it does
 not link a subscriber's sessions to one another. Aggregation at a relay
@@ -1364,7 +1403,27 @@ reporter = {
   id: tstr,
   role: "publisher" / "subscriber" / "relay",
   ? userId: tstr,
+  ? client: client,
+  ? location: reporter-location,
   * ext-key => any,
+}
+
+client = {
+  ? appName: tstr,
+  ? appVersion: tstr,
+  ? browserName: tstr,
+  ? browserVendor: tstr,
+  ? browserVersion: tstr,
+  ? osName: tstr,
+  ? osVersion: tstr,
+  ? deviceType: "desktop" / "phone" / "tablet" / "tv" / "other",
+  * ext-key => any,
+}
+
+; ISO 3166-1 alpha-2 country and ISO 3166-2 subdivision
+reporter-location = {
+  country: tstr .regexp "[A-Z]{2}",
+  ? region: tstr .regexp "[A-Z]{2}-[A-Z0-9]{1,3}",
 }
 
 ; Extension keys are reverse domain names, e.g., "com.example.fooBar"
@@ -1567,6 +1626,8 @@ playback-set = {
   ? deadline: seconds,
   ? stallCount: counter,
   ? totalStallTime: seconds,
+  ? pauseCount: counter,
+  ? totalPauseTime: seconds,
   ? nonRendered: counter,
   ? switches: counter,
   * ext-key => any,
