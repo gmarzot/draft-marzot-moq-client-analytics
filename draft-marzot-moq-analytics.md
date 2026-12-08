@@ -95,6 +95,21 @@ informative:
     author:
       org: OpenTelemetry Authors
     date: false
+  RELAY-ANALYTICS:
+    title: "Relay Analytics and Diagnostics for Media over QUIC Transport (MOQT)"
+    target: https://github.com/altanai/draft-altanai-moq-relay-diagnostics
+    author:
+      -
+        name: Altanai Bisht
+      -
+        name: Giovanni Marzot
+    date: false
+  WEBTRANSPORT-API:
+    title: "WebTransport"
+    target: https://www.w3.org/TR/webtransport/
+    author:
+      org: W3C
+    date: false
   PROTOBUF:
     title: "Protocol Buffers"
     target: https://protobuf.dev/
@@ -236,8 +251,9 @@ Members are measured at one of the following layers:
 * MoQT layer: requests, subscriptions, objects, groups, and streams;
 * QUIC layer: round-trip time, loss, congestion control, flow control, and
   datagrams;
-* media layer: encoding, decoding, frames, and codecs; and
-* playback layer: buffering, latency, stalls, and rendering.
+* media layer: encoding, decoding, frames, and codecs;
+* playback layer: buffering, latency, stalls, and rendering; and
+* environment layer: the device, its network access, and the application.
 
 Each metric set type in {{sets}} belongs to one layer. A reporter MUST NOT
 report a value measured at one layer in a member defined at another layer. For
@@ -334,7 +350,13 @@ Each metric set has the following members:
 : Attribute. Present only in an aggregated metric set ({{aggregation}}), where
   it gives the number of metric sets that were combined.
 
-The following metric set types are defined:
+`observer`:
+: Attribute. `self`, or `peer` for a metric set that the reporter received from the
+  other endpoint of a session and passes on ({{passing-on}}). An absent member means
+  `self`.
+
+The following metric set types are defined. {{RELAY-ANALYTICS}} defines further
+types, with which a relay describes itself.
 
 | Type | Layer | Describes |
 |---|---|---|
@@ -347,7 +369,7 @@ The following metric set types are defined:
 | `media-source` | media | An encoder output for a track |
 | `inbound-media` | media | A decoder input for a track |
 | `playback` | playback | Playback of a set of tracks |
-| `relay` | MoQT | A relay node |
+| `environment` | environment | Conditions at the reporter |
 {: title="Metric Set Types"}
 
 ## session
@@ -374,6 +396,10 @@ The following metric set types are defined:
 `correlationId`:
 : Attribute. The correlation ID of the session ({{correlation-id}}), as
   lowercase hexadecimal.
+
+`sessionReference`:
+: Attribute. The reference that a relay assigned to the session and made known to
+  its peer, as defined in {{RELAY-ANALYTICS}}.
 
 `peerReporterId`:
 : Attribute. The reporter `id` of the peer, when known, for example from an
@@ -423,6 +449,14 @@ reporter when `sessionId` is absent.
 A `transport` set describes the QUIC connection {{RFC9000}} underlying a
 session. The RTT members have the meanings defined in {{RFC9002, Section 5}}.
 
+Loss and congestion are known to the sender of the affected packets. In the
+`transport` set of a subscriber, these members describe what the subscriber sends,
+such as requests and acknowledgments, and not the media that it receives. For the
+media, they are in the `transport` set of the relay or publisher that sends it.
+
+An application in a web browser can measure only some of these members, and in
+some browsers none; see {{webtransport-stats}}.
+
 `sessionId`:
 : Attribute. The `id` of the `session` set.
 
@@ -433,7 +467,7 @@ session. The RTT members have the meanings defined in {{RFC9002, Section 5}}.
 : Counter. QUIC packets sent and received.
 
 `packetsLost`:
-: Counter. QUIC packets declared lost.
+: Counter. QUIC packets declared lost, including those that arrive later.
 
 `latestRtt`, `minRtt`, `smoothedRtt`, `rttVar`:
 : Gauge, seconds. The latest_rtt, min_rtt, smoothed_rtt, and rttvar values.
@@ -668,6 +702,12 @@ member shares a name with a member of the WebRTC `inbound-rtp` statistics
 `totalDecodeTime`:
 : Counter, seconds. Time spent decoding.
 
+`decodeQueue`:
+: Gauge. Frames submitted to the decoder and not yet decoded.
+
+`renderInterval`:
+: Histogram, seconds. Time between the presentation of consecutive frames.
+
 `jitter`:
 : Gauge, seconds. Variation in media arrival time, as defined by the media
   pipeline. This is distinct from the `interarrival` histogram of the
@@ -731,36 +771,37 @@ subscriber. All of its members require a playback model.
 `switches`:
 : Counter. Switches between tracks in an alternate group.
 
-## relay
+## environment
 
-`sessions`:
-: Gauge. Active sessions. Aggregated with `sum`.
+An `environment` set describes conditions at the reporter that can affect playback
+or encoding without being part of either. Platforms differ in what they let an
+application observe, and a reporter includes what its platform offers.
 
-`subscriptions`:
-: Gauge. Active subscriptions. Aggregated with `sum`.
+`visible`:
+: Attribute, boolean. Whether the application is visible to the user. Browsers limit
+  the work of pages that are not.
 
-`fetches`:
-: Gauge. Active FETCH requests. Aggregated with `sum`.
+`networkType`:
+: Attribute. One of `ethernet`, `wifi`, `cellular`, or `other`.
 
-`cacheHits`, `cacheMisses`:
-: Counter. Object lookups satisfied, and not satisfied, by the relay cache.
+`downlinkEstimate`:
+: Gauge, bits per second. The platform's estimate of the bandwidth of the network
+  access, over all applications.
 
-`cacheBytes`:
-: Gauge, bytes. Object payload bytes held in the cache. Aggregated with `sum`.
+`networkRttEstimate`:
+: Gauge, seconds. The platform's estimate of the round-trip time of the network
+  access, over all applications.
 
-`processingTime`:
-: Histogram, seconds. Time from receiving a request to forwarding it or
-  responding.
+`saveData`:
+: Attribute, boolean. Whether the user asked for reduced data use.
 
-`heldTime`:
-: Histogram, seconds. Time objects were held in a relay queue before being sent.
+`cpuPressure`:
+: Attribute. One of `nominal`, `fair`, `serious`, or `critical`, in order of
+  increasing load on the device.
 
-`availabilityTime`:
-: Histogram, seconds. Time from receiving an object to it being available to
-  subscribers.
-
-`duress`:
-: Gauge. A deployment-defined load indicator between 0 and 1.
+`blockedTime`:
+: Counter, seconds. Time during which the application could not respond because of
+  tasks that each ran for 50 milliseconds or longer.
 
 ## Histograms {#histograms}
 
@@ -1029,31 +1070,11 @@ the same way, and are equally useful, at that collection point.
 
 ## Relay Aggregation {#aggregation}
 
-An aggregating relay combines metric sets of the same type from several
-reporters, for example all `playback` sets for one track, into a single metric
-set that it reports under its own reporter `id`. In an aggregated metric set:
-
-* the `sources` member MUST give the number of metric sets combined;
-* each counter is the sum of the corresponding counters;
-* each counter map is the sum of the corresponding entries, over the union of
-  their keys;
-* each histogram is the merge of the corresponding histograms, which requires
-  that they use the same bounds;
-* each gauge is combined using the rule stated in its definition, and is
-  omitted when that rule is `none` or when any combined set does not report it.
-  A `mean` is weighted by the `sources` of each set, which is 1 for a metric set
-  that is not itself aggregated; and
-* an attribute is included only if it has the same value in every combined
-  set.
-
-The `timestamp` of an aggregated metric set is the time at which the
-aggregation was performed. A relay SHOULD NOT combine metric sets whose
-`timestamp` values differ by more than the reporting interval in effect.
-
-A relay chooses which metric sets to combine, and MUST NOT combine sets from
-reporters whose reports it is not permitted to read. An aggregated metric set is
-a claim by the aggregating relay and MUST NOT be presented as the observation of
-any single reporter.
+A relay that is a collection point can combine metric sets of the same type from
+several reporters, for example all `playback` sets for one track, into a single
+metric set that it reports under its own reporter `id`. {{RELAY-ANALYTICS}} defines
+how each value type is combined, and when a relay may do so. Each gauge is combined
+by the rule that its definition states ({{types}}).
 
 ## Redirecting Analytics {#redirection}
 
@@ -1182,6 +1203,19 @@ Correlation ID:
   the session's correlation ID ({{correlation-id}}) in the `correlationId`
   member of their `session` sets, and a collector joins sets with equal values.
 
+Session reference:
+: A relay can assign a reference to the session and make it known to its peer, on
+  the session-level track defined in {{RELAY-ANALYTICS}}. Both report it in the
+  `sessionReference` member of their `session` sets, and a collector joins them in
+  the same way. It can also tell the collector which relay served a client that
+  reached it through a shared address.
+
+A collection point that has none of these can only infer which metric sets belong
+together, for example from the network address of the peer, the start of the
+session, its tracks, and byte counts that grow alike. Several sessions of one
+address are separate sessions. A collector SHOULD record that such a join is
+inferred, and SHOULD NOT make it when more than one session fits.
+
 A relay relates its downstream and upstream sessions through the tracks that it
 forwards, as described by its `inbound-track` and `outbound-track` sets. A
 collector can therefore follow a track from publisher to subscriber across the
@@ -1189,7 +1223,24 @@ correlated sessions along its path.
 
 Joining metric sets by time also requires that reporters' clocks are
 synchronized. Collectors SHOULD allow for clock differences between reporters
-when combining their metric sets.
+when combining their metric sets. A collector can estimate the difference for a
+reporter by comparing `generatedAt` with the time at which its reports arrive.
+
+## Passing On the Peer's Metric Sets {#passing-on}
+
+An endpoint can receive metric sets about a session from the other endpoint of that
+session, for example from a relay on the session-level track defined in
+{{RELAY-ANALYTICS}}. It MAY include them in its own Metric Reports, so that a
+collector without a connection to the peer receives both views of the session. A
+reporter that does so:
+
+* sets the `observer` member of each such metric set to `peer`;
+* replaces its `id`, and the identifiers in it that refer to other metric sets, so
+  that they are unique and consistent among its own; and
+* leaves its other members, including `timestamp`, unchanged.
+
+The result is a claim of the reporter that sends it. A collector that also receives
+the peer's own reports SHOULD prefer them.
 
 ## CORRELATION_ID Setup Option {#correlation-id}
 
@@ -1205,6 +1256,13 @@ client reports the same value in its own `session` set. A relay that is itself
 a client of an upstream relay generates a separate value for each upstream
 session. Endpoints that do not implement this document ignore the option, as
 {{MOQT}} requires for unknown Setup Options.
+
+A server that does not implement the option can still record the URL of a session. A
+client that uses WebTransport MAY therefore also add the value to the query of the
+URL to which it connects, in lowercase hexadecimal, as the value of a parameter named
+`moq-correlation-id`. Because a server can treat a URL with an unexpected query as
+unknown, a client does this only if it is configured to, or if the URL that it was
+given already contains the parameter with an empty value.
 
 
 # Export to Monitoring Systems {#export}
@@ -1229,7 +1287,9 @@ as labels, subject to the guidance in {{cardinality}}.
 
 qlog {{MOQ-QLOG}} is better suited than metric sets for event traces and
 protocol debugging. An implementation MAY correlate metric sets with qlog
-events using a session identifier.
+events using a session identifier. Web browsers do not make qlog events available to
+applications, so a subscriber in a browser cannot supply them. The qlog of the relay
+or publisher at the other end of its session describes the same connection.
 
 
 # Mappings from Existing Vocabularies
@@ -1261,6 +1321,40 @@ The following members differ from their WebRTC counterparts:
 A MoQT implementation MUST NOT report a member derived from a WebRTC statistic
 that it has not collected at the corresponding point.
 
+## WebTransport Statistics {#webtransport-stats}
+
+An application in a web browser obtains transport measurements from the `getStats()`
+method of the WebTransport API {{WEBTRANSPORT-API}}. Not every browser implements the
+method, and those that do can leave out members. A reporter includes the `transport`
+members that it can derive, and omits the others or the whole set, as
+{{optionality}} requires.
+
+| WebTransport statistic | Member of `transport` |
+|---|---|
+| `bytesSent` + `bytesSentOverhead` | `bytesSent` |
+| `bytesReceived` | `bytesReceived` |
+| `packetsSent`, `packetsReceived` | `packetsSent`, `packetsReceived` |
+| `minRtt`, `smoothedRtt` | `minRtt`, `smoothedRtt`, in seconds |
+| `rttVariation` | `rttVar`, in seconds |
+| `estimatedSendRate` | `availableBitrate` |
+| `datagrams.lostOutgoing` | `datagramsLost` |
+{: title="WebTransport Connection Statistics"}
+
+Two statistics differ from members with the same name:
+
+* `bytesSent` excludes framing and retransmissions, and corresponds to the member
+  only together with `bytesSentOverhead`. A reporter that has only one of the two
+  omits the member.
+* `packetsLost` decreases when a packet that was declared lost arrives. A reporter
+  MUST NOT report it as the member `packetsLost`, which is a counter, unless it
+  accumulates the increases.
+
+The API has no equivalent of `latestRtt`, `cwnd`, `bytesInFlight`,
+`cwndBlockedTime`, `flowBlockedTime`, `streamsOpened`, `streamsActive`,
+`datagramsSent`, and `datagramsReceived`. An application can count the streams and
+datagrams that it uses itself. The remaining members are available only from the
+other endpoint, whose `transport` set a reporter can pass on ({{passing-on}}).
+
 ## CMCD and CMSD
 
 Common Media Client Data {{CMCD}} and Common Media Server Data {{CMSD}} carry
@@ -1276,10 +1370,10 @@ following correspondence is informative:
 | CMCD `mtp` | measured throughput | `inbound-media.bitrate` |
 | CMCD `su` | startup | `playback.state` |
 | CMSD `etp` | estimated throughput | `transport.availableBitrate` |
-| CMSD `rd` | response delay | `relay.processingTime` |
-| CMSD `ht` | held time | `relay.heldTime` |
-| CMSD `at` | availability time | `relay.availabilityTime` |
-| CMSD `du` | duress | `relay.duress` |
+| CMSD `rd` | response delay | `relay.processingTime` {{RELAY-ANALYTICS}} |
+| CMSD `ht` | held time | `relay.heldTime` {{RELAY-ANALYTICS}} |
+| CMSD `at` | availability time | `relay.availabilityTime` {{RELAY-ANALYTICS}} |
+| CMSD `du` | duress | `relay.duress` {{RELAY-ANALYTICS}} |
 {: title="CMCD and CMSD Correspondence"}
 
 CMCD measured throughput is a client measurement of achieved throughput,
@@ -1316,7 +1410,8 @@ A relay that reads or aggregates the reports of other reporters learns their
 contents, so relays are restricted to doing so only when operated by or on
 behalf of the party that requested the reports ({{reverse-path}}). Aggregated
 metric sets are claims by the aggregating relay, and collectors SHOULD weigh
-them according to their trust in that relay.
+them according to their trust in that relay. Metric sets with the `observer` `peer`
+are claims of the reporter that passes them on, not of the peer.
 
 A reporter follows a Redirect or GOAWAY only from the peer of an authenticated
 MoQT session, as {{MOQT}} specifies. Redirection could otherwise be used to
@@ -1344,6 +1439,10 @@ The `client` and `location` maps ({{client}}) can help to identify a user,
 particularly in combination. A reporter SHOULD include only the fields that the
 collector needs, and MUST NOT include a `location` unless its application or
 configuration supplies it.
+
+Members of the `environment` set can help to identify a device when they are
+combined over time. A reporter SHOULD include the set only when it is requested, and
+SHOULD sample it no more often than it sends reports.
 
 The correlation ID links a subscriber's reports to a relay's records of the
 same session. It is generated per session ({{correlation-id}}) so that it does
@@ -1454,6 +1553,7 @@ set-common<T> = (
   id: tstr,
   timestamp: timestamp,
   ? sources: uint,   ; aggregated sets only
+  ? observer: "self" / "peer",
 )
 
 track-ref = (
@@ -1461,11 +1561,13 @@ track-ref = (
   ? trackName: tstr,
 )
 
-metric-set = session-set / requests-set / transport-set /
-             outbound-track-set / inbound-track-set /
-             subscription-set / media-source-set /
-             inbound-media-set / playback-set / relay-set /
-             extension-set
+; Other specifications add metric set types to $metric-set, and
+; members to the $$ sockets.
+metric-set = $metric-set / extension-set
+$metric-set /= session-set / requests-set / transport-set /
+               outbound-track-set / inbound-track-set /
+               subscription-set / media-source-set /
+               inbound-media-set / playback-set / environment-set
 
 session-set = {
   set-common<"session">,
@@ -1477,6 +1579,7 @@ session-set = {
   ? goawaysReceived: counter,
   ? correlationId: tstr,
   ? peerReporterId: tstr,
+  * $$session-members,
   * ext-key => any,
 }
 
@@ -1574,6 +1677,7 @@ subscription-set = {
   ? groupOrder: "ascending" / "descending",
   ? responseTime: histogram,
   ? repairRequests: counter,
+  * $$subscription-members,
   * ext-key => any,
 }
 
@@ -1607,6 +1711,8 @@ inbound-media-set = {
   ? framesDropped: counter,
   ? framesPerSecond: number,
   ? totalDecodeTime: seconds,
+  ? decodeQueue: uint,
+  ? renderInterval: histogram,
   ? jitter: seconds,
   ? width: uint,
   ? height: uint,
@@ -1633,18 +1739,15 @@ playback-set = {
   * ext-key => any,
 }
 
-relay-set = {
-  set-common<"relay">,
-  ? sessions: uint,
-  ? subscriptions: uint,
-  ? fetches: uint,
-  ? cacheHits: counter,
-  ? cacheMisses: counter,
-  ? cacheBytes: uint,
-  ? processingTime: histogram,
-  ? heldTime: histogram,
-  ? availabilityTime: histogram,
-  ? duress: number,
+environment-set = {
+  set-common<"environment">,
+  ? visible: bool,
+  ? networkType: "ethernet" / "wifi" / "cellular" / "other",
+  ? downlinkEstimate: bps,
+  ? networkRttEstimate: seconds,
+  ? saveData: bool,
+  ? cpuPressure: "nominal" / "fair" / "serious" / "critical",
+  ? blockedTime: seconds,
   * ext-key => any,
 }
 
@@ -1688,8 +1791,6 @@ The following questions are open for discussion:
 10. Should an aggregator also report a distribution for gauges that it samples
     repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
     gauge sufficient for a collector that also receives the unaggregated sets?
-11. Should a server also be able to send a correlation ID, for example so that
-    the edge relay assigns it?
 
 # Acknowledgments
 {:numbered="false"}
