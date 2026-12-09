@@ -202,11 +202,14 @@ set or member.
 
 {::boilerplate bcp14-tagged}
 
-This document uses the terms defined in {{MOQT}}, including Session, Track,
-Track Namespace, Group, Object, Publisher, Subscriber, and Relay. In addition:
+This document uses the terms defined in {{MOQT}}, including Session, Client,
+Server, Track, Track Namespace, Group, Object, Publisher, Subscriber, and Relay.
+Client and server are the two roles in a session; publisher and subscriber are
+roles for a track. An endpoint can publish some tracks and subscribe to others on
+the same session. In addition:
 
 Reporter:
-: A publisher, subscriber, or relay that produces metric sets.
+: An endpoint or relay that produces metric sets.
 
 Collector:
 : A component that receives, stores, aggregates, or presents metric sets.
@@ -372,7 +375,15 @@ types, with which a relay describes itself.
 | `environment` | environment | Conditions at the reporter |
 {: title="Metric Set Types"}
 
+A reporter describes each track that it publishes on a session in an
+`outbound-track` set, and each track that it subscribes to in an `inbound-track`
+set. An endpoint that publishes and subscribes on the same session reports sets of
+both kinds, and its role in the session is in its `session` set.
+
 ## session
+
+`role`:
+: Attribute. The reporter's role in the session, `client` or `server` ({{MOQT}}).
 
 `transportId`:
 : Attribute. The `id` of the `transport` set for this session.
@@ -503,8 +514,10 @@ some browsers none; see {{webtransport-stats}}.
 
 ## outbound-track
 
-An `outbound-track` set describes a track that the reporter sends on one
-session. Byte counts in track sets count object payload bytes.
+An `outbound-track` set describes a track for which the reporter is the
+publisher on one session: the reporter sends its objects, whether the
+subscription began with a SUBSCRIBE from the peer or a PUBLISH from the reporter.
+Byte counts in track sets count object payload bytes.
 
 `namespace`, `trackName`:
 : Attribute. The track namespace, as a list of strings, and the track name.
@@ -555,8 +568,8 @@ session. Byte counts in track sets count object payload bytes.
 
 ## inbound-track
 
-An `inbound-track` set describes a track that the reporter receives on one
-session.
+An `inbound-track` set describes a track for which the reporter is the
+subscriber on one session: the reporter receives its objects.
 
 `namespace`, `trackName`, `sessionId`, `deliveryMode`:
 : As for `outbound-track`.
@@ -832,11 +845,13 @@ A Metric Report carries metric sets from one reporter. It has the following
 fields:
 
 `version`:
-: The version of this format. For this document, `draft-00`.
+: The version of this format. For this document, `draft-01`.
 
 `reporter`:
-: A map containing the reporter `id` and its `role`: `publisher`,
-  `subscriber`, or `relay`. It MAY also contain a `userId`, an opaque identifier
+: A map containing the reporter `id`. A relay ({{MOQT}}) also includes `relay`
+  with the value `true`. The reporter's role in each session, and whether it
+  publishes or subscribes to each track, are given by its metric sets ({{sets}}).
+  The map MAY also contain a `userId`, an opaque identifier
   of the user that the application supplies, for example from the accounts of
   its service. How a `userId` is assigned and how long it persists are outside
   the scope of this document. It MAY also contain the `client` and `location`
@@ -932,12 +947,13 @@ without the schema that defines them.
 
 ## Example {#example}
 
-The following JSON Metric Report contains three metric sets from a subscriber:
+The following JSON Metric Report contains three metric sets from an endpoint
+that receives and plays one track:
 
 ~~~ json
 {
-  "version": "draft-00",
-  "reporter": { "id": "c7f3a1", "role": "subscriber" },
+  "version": "draft-01",
+  "reporter": { "id": "c7f3a1" },
   "generatedAt": 1790438400250,
   "sequence": 42,
   "sets": [
@@ -1500,7 +1516,7 @@ metric-report = {
 
 reporter = {
   id: tstr,
-  role: "publisher" / "subscriber" / "relay",
+  ? relay: true,
   ? userId: tstr,
   ? client: client,
   ? location: reporter-location,
@@ -1571,6 +1587,7 @@ $metric-set /= session-set / requests-set / transport-set /
 
 session-set = {
   set-common<"session">,
+  ? role: "client" / "server",
   ? transportId: tstr,
   ? version: tstr,
   ? binding: "quic" / "webtransport",
