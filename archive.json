@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-08T10:33:18.714535+00:00",
+  "timestamp": "2026-12-10T13:58:02.707239+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -146,6 +146,22 @@
           "updatedAt": "2026-12-04T23:44:47Z"
         }
       ]
+    },
+    {
+      "number": 16,
+      "id": "I_kwDOUtX1cM8AAAABmbci_g",
+      "title": "Let the server assign the session ID, and register a Setup Option for it",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/issues/16",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "The draft has the client make up the ID that links its reports to a relay's records (CORRELATION_ID). Open issue 11 asks whether a server should be able to send one. I propose that the server assigns it, and that this replaces CORRELATION_ID.\n\n**Proposal**\n- When a session opens, the relay generates a random 16-byte value (a UUID) and sends it in its SETUP, in a new Setup Option, SESSION_UID.\n- The client reports the value as `sessionUid` in its `session` set, wherever its reports go. The relay keeps the same value with its own record of the session.\n- `sessionUid` replaces `correlationId`, and also the `sessionReference` that #15 adds. The URL form of the correlation ID in #15 goes away.\n\n**Why**\n- The relay vouches for the value: a client cannot choose one that collides with another session's.\n- It works with a collector that is not the relay, and in any browser, because the MoQT library reads SETUP itself.\n- It still works when TLS ends at a load balancer in front of the relay.\n- An endpoint that does not know the option ignores it, as MOQT requires.\n\n**Code point**\n- New Setup Options are registered under Specification Required. There is no private range, and custom options SHOULD request a provisional registration (draft-ietf-moq-transport-22, Section 16.4).\n- The type has to be odd, since the value is bytes, and must not be a grease value.\n- Until one is assigned, the experimental implementation uses 0xA11C1D.\n\n**To do**\n- [ ] Replace the CORRELATION_ID section, the `session` set members and the CDDL\n- [ ] Update the IANA considerations and request a provisional registration\n- [ ] Privacy text: a new value for every session, and it stays out of logs and public data, since anyone who knows it can send reports under it\n\n**Open questions**\n- Is the length fixed at 16 bytes, or should other lengths be allowed?\n- Should a relay be allowed to derive the value from the TLS session (a keying material exporter), so that a client can also compute it?\n",
+      "createdAt": "2026-12-08T14:57:37Z",
+      "updatedAt": "2026-12-08T14:57:37Z",
+      "closedAt": null,
+      "comments": []
     }
   ],
   "pulls": [
@@ -508,6 +524,32 @@
       "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
       "headRefName": "gmarzot-browser-and-binding",
       "headRefOid": "07541c5202ac88378714b8ee127a000419e95b38",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 17,
+      "id": "PR_kwDOUtX1cM8AAAABVVY2jg",
+      "title": "Use MoQT's roles: client and server per session, publisher and subscriber per track",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/17",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "MoQT (draft-ietf-moq-transport-22, \u00a71.3) defines client and server as the roles in a session, and publisher and subscriber as roles for a track. A client or a server \"can be a Publisher, a Subscriber, or both\". The draft gave the whole reporter one of `publisher`, `subscriber` or `relay`, which has no right value for an endpoint that both sends and receives tracks, such as a conference participant, or a broadcaster that also plays a return feed. Builds on #15.\n\n- **`reporter.role` is removed.** A reporter is \"an endpoint or relay that produces metric sets\".\n- **The `session` set gains `role`:** `client` or `server`, the reporter's role in that session.\n- **Track sets:** `outbound-track` describes a track for which the reporter is the publisher on the session, however the subscription began (SUBSCRIBE from the peer or PUBLISH from the reporter). `inbound-track` describes one for which it is the subscriber. A paragraph in Metric Sets says that an endpoint that does both reports sets of both kinds.\n- **`reporter.relay: true`** marks a relay. With the set type it separates an original publisher from a forwarding relay, and an end subscriber from a relay's upstream side.\n- **Terminology:** Client and Server added, with one sentence on session and track roles.\n- **Format version `draft-01`:** a report without `role` does not validate as `draft-00`. The example and the CDDL are updated.\n\nNot changed: other uses of \"publisher\" and \"subscriber\" for a track, such as the reverse-path text, are already correct. `\"role\": \"metrics\"` in the catalog example is MSF's track role and stays.\n\n## Results\n\n| Check | Result |\n|---|---|\n| `make` and `make lint` (i-d-template) | pass |\n| CDDL from the draft parses (`cddl` gem) | yes |\n| The draft's example report | valid |\n| One endpoint with a client `session`, an `outbound-track`, an `inbound-track` and `playback` | valid |\n| A relay with a `server` and a `client` session | valid |\n| `relay: \"yes\"`, or `role` left on the reporter | invalid, as expected |\n| A `session` with `role: \"publisher\"` | invalid, as expected |\n\nNot covered here: the session ID text from issue #16, which comes in its own change. Collectors that route reports by `reporter.role` have to move to the set types.\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)\n",
+      "createdAt": "2026-12-09T04:32:12Z",
+      "updatedAt": "2026-12-09T04:32:26Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "gmarzot-browser-and-binding",
+      "baseRefOid": "07541c5202ac88378714b8ee127a000419e95b38",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "gmarzot-roles",
+      "headRefOid": "961e0ce8fb3b0ff3d74ee6a69a882e6221a038a9",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
