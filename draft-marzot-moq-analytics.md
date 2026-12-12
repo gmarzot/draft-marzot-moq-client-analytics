@@ -134,8 +134,9 @@ endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
 behalf of the publisher acts as a first-hop collection point that can aggregate
 reports and correlate them with its own measurements, and it defines a
-correlation identifier that allows reports from subscribers, relays, and
-publishers to be combined at any collection point.
+session identifier, which the server of a MoQT session assigns and sends in
+SETUP, that allows reports from subscribers, relays, and publishers to be
+combined at any collection point.
 
 --- middle
 
@@ -236,9 +237,10 @@ Reverse-Path Delivery:
   reporter uses for media, so that the first collection point is the relay at
   the other end of that session.
 
-Correlation ID:
-: A value shared by both endpoints of a MoQT session that allows their metric
-  sets for that session to be combined.
+Session UID:
+: A value that the server of a MoQT session assigns and sends to the client in
+  SETUP ({{session-uid}}), which both endpoints report so that their metric sets
+  for that session can be combined.
 
 Member and field names in this document use lowerCamelCase, consistent with
 {{WEBRTC-STATS}} and the MSF catalog. Metric set type names use lowercase words
@@ -404,9 +406,9 @@ both kinds, and its role in the session is in its `session` set.
 `goawaysReceived`:
 : Counter. GOAWAY messages received.
 
-`correlationId`:
-: Attribute. The correlation ID of the session ({{correlation-id}}), as
-  lowercase hexadecimal.
+`sessionUid`:
+: Attribute. The session UID of the session ({{session-uid}}), as the lowercase
+  hexadecimal of its bytes: 16 to 32 digits.
 
 `sessionReference`:
 : Attribute. The reference that a relay assigned to the session and made known to
@@ -1214,10 +1216,10 @@ Implicit binding:
   member of its own `session` set, and an aggregating relay can combine the
   metric sets directly.
 
-Correlation ID:
+Session UID:
 : When reports are delivered to another collection point, both endpoints report
-  the session's correlation ID ({{correlation-id}}) in the `correlationId`
-  member of their `session` sets, and a collector joins sets with equal values.
+  the session UID ({{session-uid}}) in the `sessionUid` member of their
+  `session` sets, and a collector joins sets with equal values.
 
 Session reference:
 : A relay can assign a reference to the session and make it known to its peer, on
@@ -1258,27 +1260,27 @@ reporter that does so:
 The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports SHOULD prefer them.
 
-## CORRELATION_ID Setup Option {#correlation-id}
+## SESSION_UID Setup Option {#session-uid}
 
-A MoQT client MAY include the CORRELATION_ID Setup Option in its SETUP message
-({{MOQT}}). Its value is an opaque byte string of 8 to 32 bytes that the client
-generates randomly for each session. A client MUST NOT use the same value for
-more than one session, and MUST NOT derive it from an identifier of the user or
-device.
+A MoQT server MAY include the SESSION_UID Setup Option in its SETUP message
+({{MOQT}}). Its value is an opaque byte string of 8 to 16 bytes that identifies
+the session. At least 64 bits of the value MUST be random, from a
+cryptographically secure generator. A server MUST NOT use the same value for
+more than one session, and MUST NOT derive it from an identifier of the client's
+user or device. The rest of the value is up to the server: for example, a prefix
+that names the relay, or a 16-byte random value such as a version 4 UUID.
 
-A server that receives the CORRELATION_ID Setup Option SHOULD report its value
-in the `correlationId` member of its `session` set for the session, and the
-client reports the same value in its own `session` set. A relay that is itself
-a client of an upstream relay generates a separate value for each upstream
-session. Endpoints that do not implement this document ignore the option, as
-{{MOQT}} requires for unknown Setup Options.
+A client MUST NOT send the SESSION_UID Setup Option, and a server that receives
+one ignores it. A client that receives a value shorter than 8 bytes or longer
+than 16 bytes ignores it, as if the option were absent. A client does not parse
+the value.
 
-A server that does not implement the option can still record the URL of a session. A
-client that uses WebTransport MAY therefore also add the value to the query of the
-URL to which it connects, in lowercase hexadecimal, as the value of a parameter named
-`moq-correlation-id`. Because a server can treat a URL with an unexpected query as
-unknown, a client does this only if it is configured to, or if the URL that it was
-given already contains the parameter with an empty value.
+A client that receives the option SHOULD report its value in the `sessionUid`
+member of its `session` set for the session, and the server reports the same
+value in its own `session` set. A relay that is the client of an upstream relay
+reports the value that the upstream relay sent for that session. Endpoints that
+do not implement this document ignore the option, as {{MOQT}} requires for
+unknown Setup Options.
 
 
 # Export to Monitoring Systems {#export}
@@ -1460,11 +1462,12 @@ Members of the `environment` set can help to identify a device when they are
 combined over time. A reporter SHOULD include the set only when it is requested, and
 SHOULD sample it no more often than it sends reports.
 
-The correlation ID links a subscriber's reports to a relay's records of the
-same session. It is generated per session ({{correlation-id}}) so that it does
-not link a subscriber's sessions to one another. Aggregation at a relay
-({{aggregation}}) can reduce the amount of per-subscriber data that leaves the
-edge.
+The session UID links a client's reports to the server's records of the same
+session. It is new for every session ({{session-uid}}) so that it does not link
+a client's sessions to one another. Anyone who knows a session's UID can send
+reports under it, so endpoints and collectors SHOULD keep it out of public data
+and out of logs that others can read. Aggregation at a relay ({{aggregation}})
+can reduce the amount of per-subscriber data that leaves the edge.
 
 
 # IANA Considerations {#iana}
@@ -1474,8 +1477,10 @@ Options" registry established by {{MOQT}}:
 
 | Type | Name | Specification |
 |---|---|---|
-| TBD (odd value) | CORRELATION_ID | {{correlation-id}} |
+| TBD (odd value) | SESSION_UID | {{session-uid}} |
 {: title="Setup Option Registration"}
+
+Until a value is assigned, experimental implementations use 0xA11C1D.
 
 A future revision is expected to request:
 
@@ -1594,7 +1599,7 @@ session-set = {
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
   ? goawaysReceived: counter,
-  ? correlationId: tstr,
+  ? sessionUid: tstr .regexp "([0-9a-f]{2}){8,16}",
   ? peerReporterId: tstr,
   * $$session-members,
   * ext-key => any,
@@ -1808,6 +1813,9 @@ The following questions are open for discussion:
 10. Should an aggregator also report a distribution for gauges that it samples
     repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
     gauge sufficient for a collector that also receives the unaggregated sets?
+11. Should a server be able to derive the session UID from the TLS session, for
+    example with a keying material exporter, so that a client can also compute
+    it?
 
 # Acknowledgments
 {:numbered="false"}
