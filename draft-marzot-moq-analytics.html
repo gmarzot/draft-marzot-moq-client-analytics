@@ -1842,17 +1842,10 @@ hexadecimal digits.<a href="#section-4.1-1.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.17">
-<code>sessionReference</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.1-1.18">
-            <p id="section-4.1-1.18.1">Attribute. The reference that a relay assigned to the session and made known to
-its peer, as defined in <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>.<a href="#section-4.1-1.18.1" class="pilcrow">¶</a></p>
-</dd>
-          <dd class="break"></dd>
-<dt id="section-4.1-1.19">
 <code>peerReporterId</code>:</dt>
-          <dd style="margin-left: 1.5em" id="section-4.1-1.20">
-            <p id="section-4.1-1.20.1">Attribute. The reporter <code>id</code> of the peer, when known, for example from an
-analytics track that the peer publishes on this session.<a href="#section-4.1-1.20.1" class="pilcrow">¶</a></p>
+          <dd style="margin-left: 1.5em" id="section-4.1-1.18">
+            <p id="section-4.1-1.18.1">Attribute. The reporter <code>id</code> of the peer, when known, for example from an
+analytics track that the peer publishes on this session.<a href="#section-4.1-1.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -3161,19 +3154,13 @@ metric sets directly.<a href="#section-7-3.2.1" class="pilcrow">¶</a></p>
           <p id="section-7-3.4.1">When reports are delivered to another collection point, both endpoints report
 the session UID (<a href="#session-uid" class="auto internal xref">Section 7.2</a>) in the <code>sessionUid</code> member of their
 <code>session</code> sets, and a collector joins sets with equal values.<a href="#section-7-3.4.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="section-7-3.5">Session reference:</dt>
-        <dd style="margin-left: 1.5em" id="section-7-3.6">
-          <p id="section-7-3.6.1">A relay can assign a reference to the session and make it known to its peer, on
-the session-level track defined in <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>. Both report it in the
-<code>sessionReference</code> member of their <code>session</code> sets, and a collector joins them in
-the same way. It can also tell the collector which relay served a client that
-reached it through a shared address.<a href="#section-7-3.6.1" class="pilcrow">¶</a></p>
+<p id="section-7-3.4.2">A relay also reports the session UID in the <code>session</code> set that it gives its
+peer on the session-level track defined in <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>, so a client
+that passes on that set (<a href="#passing-on" class="auto internal xref">Section 7.1</a>) passes on the value with it.<a href="#section-7-3.4.2" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
-<p id="section-7-4">A collection point that has none of these can only infer which metric sets belong
+<p id="section-7-4">A collection point that has neither can only infer which metric sets belong
 together, for example from the network address of the peer, the start of the
 session, its tracks, and byte counts that grow alike. Several sessions of one
 address are separate sessions. A collector <span class="bcp14">SHOULD</span> record that such a join is
@@ -3792,7 +3779,7 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <dd class="break"></dd>
 <dt id="RELAY-ANALYTICS">[RELAY-ANALYTICS]</dt>
         <dd>
-<span class="refAuthor">Bisht, A.</span> and <span class="refAuthor">G. Marzot</span>, <span class="refTitle">"Relay Analytics and Diagnostics for Media over QUIC Transport (MOQT)"</span>, <span>&lt;<a href="https://github.com/altanai/draft-altanai-moq-relay-diagnostics">https://github.com/altanai/draft-altanai-moq-relay-diagnostics</a>&gt;</span>. </dd>
+<span class="refAuthor">Marzot, G.</span>, <span class="refTitle">"Relay Analytics and Diagnostics for Media over QUIC Transport"</span>, <span>&lt;<a href="https://github.com/gmarzot/draft-marzot-moq-relay-analytics">https://github.com/gmarzot/draft-marzot-moq-relay-analytics</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9000">[RFC9000]</dt>
         <dd>
