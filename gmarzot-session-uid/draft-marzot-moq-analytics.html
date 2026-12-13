@@ -1066,7 +1066,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Marzot &amp; Bisht</td>
-<td class="center">Expires 15 June 2027</td>
+<td class="center">Expires 16 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1079,12 +1079,12 @@ svg {
 <dd class="internet-draft">draft-marzot-moq-analytics-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-12" class="published">12 December 2026</time>
+<time datetime="2026-12-13" class="published">13 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-15">15 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-16">16 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1154,7 +1154,7 @@ combined at any collection point.<a href="#section-abstract-2" class="pilcrow">�
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 15 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 16 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1834,8 +1834,8 @@ MoQT session setup.<a href="#section-4.1-1.12.1" class="pilcrow">¶</a></p>
 <dt id="section-4.1-1.15">
 <code>sessionUid</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.16">
-            <p id="section-4.1-1.16.1">Attribute. The session UID of the session (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), as the lowercase
-hexadecimal of its bytes: 16 to 32 digits.<a href="#section-4.1-1.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.16.1">Attribute. The session UID of the session (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), as 16 lowercase
+hexadecimal digits.<a href="#section-4.1-1.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.17">
@@ -3214,22 +3214,25 @@ the peer's own reports <span class="bcp14">SHOULD</span> prefer them.<a href="#s
 <a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-session_uid-setup-option" class="section-name selfRef">SESSION_UID Setup Option</a>
         </h3>
 <p id="section-7.2-1">A MoQT server <span class="bcp14">MAY</span> include the SESSION_UID Setup Option in its SETUP message
-(<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>). Its value is an opaque byte string of 8 to 16 bytes that identifies
-the session. At least 64 bits of the value <span class="bcp14">MUST</span> be random, from a
-cryptographically secure generator. A server <span class="bcp14">MUST NOT</span> use the same value for
-more than one session, and <span class="bcp14">MUST NOT</span> derive it from an identifier of the client's
-user or device. The rest of the value is up to the server: for example, a prefix
-that names the relay, or a 16-byte random value such as a version 4 UUID.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+(<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>) when the session uses a version of MoQT whose variable-length
+integers can encode 64 bits. Its Type is even, so its value is a single
+variable-length integer: a 64-bit value from a cryptographically secure random
+generator, new for each session. A server <span class="bcp14">MUST NOT</span> use the same value for more
+than one session, and <span class="bcp14">MUST NOT</span> derive it from an identifier of the client's
+user or device.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
 <p id="section-7.2-2">A client <span class="bcp14">MUST NOT</span> send the SESSION_UID Setup Option, and a server that receives
-one ignores it. A client that receives a value shorter than 8 bytes or longer
-than 16 bytes ignores it, as if the option were absent. A client does not parse
-the value.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
-<p id="section-7.2-3">A client that receives the option <span class="bcp14">SHOULD</span> report its value in the <code>sessionUid</code>
+one ignores it.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-3">Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
+a JSON number, because some JSON implementations cannot represent every 64-bit
+integer exactly. Random 64-bit values are enough to tell sessions apart where
+reports are combined: a collision becomes likely only after billions of
+sessions, and a join also matches the relay and the time of the session.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.2-4">A client that receives the option <span class="bcp14">SHOULD</span> report its value in the <code>sessionUid</code>
 member of its <code>session</code> set for the session, and the server reports the same
 value in its own <code>session</code> set. A relay that is the client of an upstream relay
 reports the value that the upstream relay sent for that session. Endpoints that
 do not implement this document ignore the option, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for
-unknown Setup Options.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+unknown Setup Options.<a href="#section-7.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3647,7 +3650,7 @@ Options" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</
         </thead>
         <tbody>
           <tr>
-            <td class="text-left" rowspan="1" colspan="1">TBD (odd value)</td>
+            <td class="text-left" rowspan="1" colspan="1">TBD (even value)</td>
             <td class="text-left" rowspan="1" colspan="1">SESSION_UID</td>
             <td class="text-left" rowspan="1" colspan="1">
               <a href="#session-uid" class="auto internal xref">Section 7.2</a>
@@ -3655,7 +3658,7 @@ Options" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">Until a value is assigned, experimental implementations use 0xA11C1D.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-3">Until a value is assigned, experimental implementations use 0xA11C1C.<a href="#section-12-3" class="pilcrow">¶</a></p>
 <p id="section-12-4">A future revision is expected to request:<a href="#section-12-4" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-12-5.1">
@@ -3913,7 +3916,7 @@ session-set = {
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
   ? goawaysReceived: counter,
-  ? sessionUid: tstr .regexp "([0-9a-f]{2}){8,16}",
+  ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
   * $$session-members,
   * ext-key =&gt; any,
@@ -4153,11 +4156,6 @@ with members defined here?<a href="#appendix-B-3.8.1" class="pilcrow">¶</a></p>
           <p id="appendix-B-3.10.1">Should an aggregator also report a distribution for gauges that it samples
 repeatedly, such as <code>bufferLevel</code> or <code>availableBitrate</code>, or is a merged
 gauge sufficient for a collector that also receives the unaggregated sets?<a href="#appendix-B-3.10.1" class="pilcrow">¶</a></p>
-</li>
-        <li id="appendix-B-3.11">
-          <p id="appendix-B-3.11.1">Should a server be able to derive the session UID from the TLS session, for
-example with a keying material exporter, so that a client can also compute
-it?<a href="#appendix-B-3.11.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
 </section>
