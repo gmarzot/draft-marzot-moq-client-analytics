@@ -16,7 +16,8 @@ transport.
 typed groups of optional, camelCase members describing sessions, transports,
 tracks, subscriptions, media pipelines, playback, and relays. It defines a
 Metric Report that carries metric sets, specified in CDDL as a data model that
-is independent of encoding, with JSON and CBOR encodings. It also defines how
+is independent of encoding, with JSON as its defined encoding and a mechanism
+for adding others. It also defines how
 Metric Reports are delivered as objects on MoQT analytics tracks, either to an
 endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
@@ -1109,7 +1110,8 @@ transport.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 typed groups of optional, camelCase members describing sessions, transports,
 tracks, subscriptions, media pipelines, playback, and relays. It defines a
 Metric Report that carries metric sets, specified in CDDL as a data model that
-is independent of encoding, with JSON and CBOR encodings. It also defines how
+is independent of encoding, with JSON as its defined encoding and a mechanism
+for adding others. It also defines how
 Metric Reports are delivered as objects on MoQT analytics tracks, either to an
 endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
@@ -1409,7 +1411,8 @@ that a reporter includes only what it can measure.<a href="#section-1.1-2.2.1" c
           <dd style="margin-left: 1.5em" id="section-1.1-2.4">
             <p id="section-1.1-2.4.1">A container that carries a batch of metric sets from one reporter. Its data
 model is specified in CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> independently of any encoding, and this
-document defines a JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding and a CBOR <span>[<a href="#CBOR" class="cite xref">CBOR</a>]</span> encoding of it.<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
+document defines a JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding of it; other encodings can be added
+(<a href="#encodings" class="auto internal xref">Section 5.2</a>).<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-1.1-2.5">Delivery (<a href="#delivery" class="auto internal xref">Section 6</a>):</dt>
@@ -2748,64 +2751,61 @@ application determines the location is outside the scope of this document.<a hre
 data model that is independent of encoding. The CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> in <a href="#cddl" class="auto internal xref">Appendix A</a>
 specifies that data model. Metric set types, member names, value types, and
 units belong to the data model and are the same in every encoding.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
-<p id="section-5.2-2">This document defines two encodings of the data model:<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">This document defines one encoding of the data model:<a href="#section-5.2-2" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-5.2-3">
           <dt id="section-5.2-3.1">JSON:</dt>
           <dd style="margin-left: 1.5em" id="section-5.2-3.2">
             <p id="section-5.2-3.2.1">The JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding, identified by the media type
-<code>application/moq-analytics+json</code>.<a href="#section-5.2-3.2.1" class="pilcrow">¶</a></p>
-</dd>
-          <dd class="break"></dd>
-<dt id="section-5.2-3.3">CBOR:</dt>
-          <dd style="margin-left: 1.5em" id="section-5.2-3.4">
-            <p id="section-5.2-3.4.1">The CBOR <span>[<a href="#CBOR" class="cite xref">CBOR</a>]</span> encoding, identified by the media type
-<code>application/moq-analytics+cbor</code>.<a href="#section-5.2-3.4.1" class="pilcrow">¶</a></p>
+<code>application/moq-analytics+json</code>. It uses the field and member names of the
+data model as map keys and matches the encoding of the MSF catalog.<a href="#section-5.2-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-5.2-4">Both encodings use the field and member names of the data model as map keys.
-JSON is easy to inspect and matches the encoding of the MSF catalog. CBOR is
-more compact and is <span class="bcp14">RECOMMENDED</span> for analytics tracks that report frequently or
-that share capacity with media. Reporters and collectors <span class="bcp14">MUST</span> support both
-encodings, so that any reporter can deliver reports to any collector.<a href="#section-5.2-4" class="pilcrow">¶</a></p>
-<p id="section-5.2-5">The data model is limited to values that both encodings can represent: maps
-with text keys, arrays, text strings, numbers, booleans, and null. A CBOR
-encoder <span class="bcp14">MUST NOT</span> use byte strings, tags, simple values other than false, true,
-and null, or non-finite floating-point values.<a href="#section-5.2-5" class="pilcrow">¶</a></p>
-<p id="section-5.2-6">Other specifications <span class="bcp14">MAY</span> define additional encodings, such as one using Protocol
-Buffers <span>[<a href="#PROTOBUF" class="cite xref">PROTOBUF</a>]</span>. An additional encoding:<a href="#section-5.2-6" class="pilcrow">¶</a></p>
+<p id="section-5.2-4">Reporters and collectors <span class="bcp14">MUST</span> implement the JSON encoding, so that any reporter
+can deliver reports to any collector, and it is the one an operator is most
+likely to have tooling for. Report frequency and report size are
+deployment-specific, and a binary encoding may be preferable where reports are
+frequent or share capacity with media. This document therefore treats the data
+model as independent of encoding and reserves the means to add one: an
+additional encoding is identified by its own media type, represents the same
+data model, and is used only when a catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or local
+configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>) selects it.<a href="#section-5.2-4" class="pilcrow">¶</a></p>
+<p id="section-5.2-5">An additional encoding:<a href="#section-5.2-5" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5.2-7.1">
-            <p id="section-5.2-7.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.2-7.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.2-6.1">
+            <p id="section-5.2-6.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.2-6.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-7.2">
-            <p id="section-5.2-7.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
-<a href="#cddl" class="auto internal xref">Appendix A</a>, such that converting a report to the encoding and then to JSON or
-CBOR yields the same metric sets, members, and values;<a href="#section-5.2-7.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.2-6.2">
+            <p id="section-5.2-6.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
+<a href="#cddl" class="auto internal xref">Appendix A</a>, such that converting a report to the encoding and then to JSON
+yields the same metric sets, members, and values;<a href="#section-5.2-6.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-7.3">
-            <p id="section-5.2-7.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
+          <li class="normal" id="section-5.2-6.3">
+            <p id="section-5.2-6.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
 in a form that a receiver can skip, and that a collector can convert to JSON
-or CBOR, without knowing the definition of the extension; and<a href="#section-5.2-7.3.1" class="pilcrow">¶</a></p>
+without knowing the definition of the extension; and<a href="#section-5.2-6.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-7.4">
-            <p id="section-5.2-7.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
-registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.2-7.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.2-6.4">
+            <p id="section-5.2-6.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
+registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.2-6.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-5.2-8">A reporter uses an additional encoding only when a catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or its
-configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>) selects that encoding. Because every encoding
-represents the same data model, a relay or collector can convert reports from
-one encoding to another without loss. This separation of data model and
-encoding follows qlog <span>[<a href="#QLOG" class="cite xref">QLOG</a>]</span>, whose CDDL schemas are independent of
-serialization format, and YANG-CBOR <span>[<a href="#RFC9254" class="cite xref">RFC9254</a>]</span>, which can identify the nodes
-of a YANG data model by numeric identifiers instead of names.<a href="#section-5.2-8" class="pilcrow">¶</a></p>
-<p id="section-5.2-9">The compact encoding defined in this document is CBOR, rather than a
-schema-dependent format such as Protocol Buffers, because CBOR is
-self-describing. A receiver can decode, log, forward, and convert members that
-it does not understand, including extension members, without a schema. A
-schema-dependent format can skip unknown fields, but cannot interpret them
-without the schema that defines them.<a href="#section-5.2-9" class="pilcrow">¶</a></p>
+<p id="section-5.2-7">The data model is limited to values that JSON and a binary encoding can both
+represent: maps with text keys, arrays, text strings, numbers, booleans, and
+null. An encoder for an additional encoding <span class="bcp14">MUST NOT</span> emit byte strings, tags,
+simple values other than false, true, and null, or non-finite floating-point
+values, so that a report converts between encodings without loss.<a href="#section-5.2-7" class="pilcrow">¶</a></p>
+<p id="section-5.2-8">A binary encoding should be self-describing, as CBOR <span>[<a href="#CBOR" class="cite xref">CBOR</a>]</span> is, rather than
+dependent on a schema such as Protocol Buffers <span>[<a href="#PROTOBUF" class="cite xref">PROTOBUF</a>]</span>. A receiver can
+decode, log, forward, and convert members that it does not understand,
+including extension members, without a schema. A schema-dependent format can
+skip unknown fields, but cannot interpret them without the schema that defines
+them. Because every encoding represents the same data model, a relay or
+collector can convert reports from one encoding to another without loss. This
+separation of data model and encoding follows qlog <span>[<a href="#QLOG" class="cite xref">QLOG</a>]</span>, whose CDDL schemas
+are independent of serialization format, and YANG-CBOR <span>[<a href="#RFC9254" class="cite xref">RFC9254</a>]</span>, which can
+identify the nodes of a YANG data model by numeric identifiers instead of
+names.<a href="#section-5.2-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="example">
@@ -3072,16 +3072,20 @@ other sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
           <span class="bcp14">MAY</span> contain the placeholder <code>%reporterId%</code>, which the subscriber replaces with
 its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
 <p id="section-6.6-8">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-8" class="pilcrow">¶</a></p>
+<p id="section-6.6-9">A publish track object follows the same structure as any other track object, so
+<code>isLive</code> is required (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>). A catalog that omits it is invalid, and strict
+parsers reject the whole catalog rather than the single track.<a href="#section-6.6-9" class="pilcrow">¶</a></p>
 <span id="name-catalog-requesting-analytic"></span><figure id="figure-2">
-          <div class="lang-json sourcecode" id="section-6.6-9.1">
+          <div class="lang-json sourcecode" id="section-6.6-10.1">
 <pre>
 "publishTracks": [
   {
     "namespace": "analytics.example.com/v1/%reporterId%",
     "name": "qoe",
     "packaging": "moqanalytics",
+    "isLive": true,
     "role": "metrics",
-    "mimeType": "application/moq-analytics+cbor",
+    "mimeType": "application/moq-analytics+json",
     "connectionUri": "moqt://collector.example.com:4443",
     "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...",
     "metricSets": ["transport", "inbound-track", "playback"],
@@ -3093,10 +3097,10 @@ its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
 <a href="#name-catalog-requesting-analytic" class="selfRef">Catalog Requesting Analytics</a>
           </figcaption></figure>
-<p id="section-6.6-10">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
+<p id="section-6.6-11">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
 catalogs. A catalog <span class="bcp14">MAY</span> declare several analytics tracks, for example one with
 a short interval for QoE metrics and one with a long interval for transport
-metrics.<a href="#section-6.6-10" class="pilcrow">¶</a></p>
+metrics.<a href="#section-6.6-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="configured">
@@ -3662,8 +3666,7 @@ Options" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</
 <p id="section-12-4">A future revision is expected to request:<a href="#section-12-4" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-12-5.1">
-          <p id="section-12-5.1.1">registration of the media types <code>application/moq-analytics+json</code> and
-<code>application/moq-analytics+cbor</code>;<a href="#section-12-5.1.1" class="pilcrow">¶</a></p>
+          <p id="section-12-5.1.1">registration of the media type <code>application/moq-analytics+json</code>;<a href="#section-12-5.1.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-12-5.2">
           <p id="section-12-5.2.1">registration of the MSF packaging value <code>moqanalytics</code>, if MSF establishes a
@@ -3698,10 +3701,6 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
-<dt id="CBOR">[CBOR]</dt>
-        <dd>
-<span class="refAuthor">Bormann, C.</span> and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Concise Binary Object Representation (CBOR)"</span>, <span class="seriesInfo">STD 94</span>, <span class="seriesInfo">RFC 8949</span>, <span class="seriesInfo">DOI 10.17487/RFC8949</span>, <time datetime="2020-12" class="refDate">December 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8949">https://www.rfc-editor.org/rfc/rfc8949</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="CDDL">[CDDL]</dt>
         <dd>
 <span class="refAuthor">Birkholz, H.</span>, <span class="refAuthor">Vigano, C.</span>, and <span class="refAuthor">C. Bormann</span>, <span class="refTitle">"Concise Data Definition Language (CDDL): A Notational Convention to Express Concise Binary Object Representation (CBOR) and JSON Data Structures"</span>, <span class="seriesInfo">RFC 8610</span>, <span class="seriesInfo">DOI 10.17487/RFC8610</span>, <time datetime="2019-06" class="refDate">June 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8610">https://www.rfc-editor.org/rfc/rfc8610</a>&gt;</span>. </dd>
@@ -3743,6 +3742,10 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="CBOR">[CBOR]</dt>
+        <dd>
+<span class="refAuthor">Bormann, C.</span> and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Concise Binary Object Representation (CBOR)"</span>, <span class="seriesInfo">STD 94</span>, <span class="seriesInfo">RFC 8949</span>, <span class="seriesInfo">DOI 10.17487/RFC8949</span>, <time datetime="2020-12" class="refDate">December 2020</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8949">https://www.rfc-editor.org/rfc/rfc8949</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="CMCD">[CMCD]</dt>
         <dd>
 <span class="refAuthor">Consumer Technology Association</span>, <span class="refTitle">"Web Application Video Ecosystem - Common Media Client Data"</span>, <span class="seriesInfo">CTA 5004</span>, <span>&lt;<a href="https://github.com/cta-wave/common-media-client-data">https://github.com/cta-wave/common-media-client-data</a>&gt;</span>. </dd>
@@ -3822,8 +3825,8 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <a href="#appendix-A" class="section-number selfRef">Appendix A. </a><a href="#name-cddl" class="section-name selfRef">CDDL</a>
       </h2>
 <p id="appendix-A-1">The following CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> specifies the Metric Report data model. It applies
-directly to the JSON and CBOR encodings; other encodings represent it as
-described in <a href="#encodings" class="auto internal xref">Section 5.2</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+directly to the JSON encoding; other encodings represent it as described in
+<a href="#encodings" class="auto internal xref">Section 5.2</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 <span id="name-metric-report-cddl"></span><figure id="figure-3">
         <div class="breakable lang-cddl sourcecode" id="appendix-A-2.1">
 <pre>
@@ -4114,48 +4117,43 @@ extension-set = {
 expected to support?<a href="#appendix-B-3.1.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.2">
-          <p id="appendix-B-3.2.1">Should the CBOR encoding use the numeric identifiers of the registry as map
-keys, which reduces size but makes its keys differ from the JSON names, or
-should integer keys be left to an additional encoding?<a href="#appendix-B-3.2.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.2.1">Should a future binary encoding use the numeric identifiers of the registry
+as map keys, which reduces size but makes its keys differ from the JSON
+names, or should it keep the JSON names?<a href="#appendix-B-3.2.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.3">
-          <p id="appendix-B-3.3.1">Is support for both JSON and CBOR a reasonable requirement for constrained
-reporters, or should one encoding be mandatory for reporters and both
-mandatory only for collectors?<a href="#appendix-B-3.3.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.3.1">Should histograms and counters support delta temporality in addition to
+cumulative temporality?<a href="#appendix-B-3.3.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.4">
-          <p id="appendix-B-3.4.1">Should histograms and counters support delta temporality in addition to
-cumulative temporality?<a href="#appendix-B-3.4.1" class="pilcrow">¶</a></p>
-</li>
-        <li id="appendix-B-3.5">
-          <p id="appendix-B-3.5.1">MSF lists packaging values in a table without a registry, and its
+          <p id="appendix-B-3.4.1">MSF lists packaging values in a table without a registry, and its
 <code>moqmetrics</code> value refers to <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. This document keeps the distinct
 <code>moqanalytics</code> packaging value, because analytics delivery is optional and
 can be enabled independently of that document, but <code>moqanalytics</code> does not
 appear in the MSF table. Should MSF establish a packaging registry, in which
 this document registers <code>moqanalytics</code>, or should MSF generalize its table to
-admit values defined by other documents?<a href="#appendix-B-3.5.1" class="pilcrow">¶</a></p>
+admit values defined by other documents?<a href="#appendix-B-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li id="appendix-B-3.5">
+          <p id="appendix-B-3.5.1">Should a catalog be able to request, or forbid, aggregation of its analytics
+at relays?<a href="#appendix-B-3.5.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.6">
-          <p id="appendix-B-3.6.1">Should a catalog be able to request, or forbid, aggregation of its analytics
-at relays?<a href="#appendix-B-3.6.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.6.1">How should track namespaces, which are tuples of byte strings in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, be
+represented when they are not valid text?<a href="#appendix-B-3.6.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.7">
-          <p id="appendix-B-3.7.1">How should track namespaces, which are tuples of byte strings in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, be
-represented when they are not valid text?<a href="#appendix-B-3.7.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.7.1">Which members of the feedback reports in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span> should be aligned
+with members defined here?<a href="#appendix-B-3.7.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.8">
-          <p id="appendix-B-3.8.1">Which members of the feedback reports in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span> should be aligned
-with members defined here?<a href="#appendix-B-3.8.1" class="pilcrow">¶</a></p>
+          <p id="appendix-B-3.8.1">What clock synchronization should be assumed for <code>latency</code> and
+<code>liveLatency</code>?<a href="#appendix-B-3.8.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.9">
-          <p id="appendix-B-3.9.1">What clock synchronization should be assumed for <code>latency</code> and
-<code>liveLatency</code>?<a href="#appendix-B-3.9.1" class="pilcrow">¶</a></p>
-</li>
-        <li id="appendix-B-3.10">
-          <p id="appendix-B-3.10.1">Should an aggregator also report a distribution for gauges that it samples
+          <p id="appendix-B-3.9.1">Should an aggregator also report a distribution for gauges that it samples
 repeatedly, such as <code>bufferLevel</code> or <code>availableBitrate</code>, or is a merged
-gauge sufficient for a collector that also receives the unaggregated sets?<a href="#appendix-B-3.10.1" class="pilcrow">¶</a></p>
+gauge sufficient for a collector that also receives the unaggregated sets?<a href="#appendix-B-3.9.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
 </section>
