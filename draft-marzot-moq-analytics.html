@@ -23,8 +23,9 @@ endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
 behalf of the publisher acts as a first-hop collection point that can aggregate
 reports and correlate them with its own measurements, and it defines a
-correlation identifier that allows reports from subscribers, relays, and
-publishers to be combined at any collection point. 
+session identifier, which the server of a MoQT session assigns and sends in
+SETUP, that allows reports from subscribers, relays, and publishers to be
+combined at any collection point. 
     " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="media over quic" name="keyword">
@@ -1116,8 +1117,9 @@ endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
 behalf of the publisher acts as a first-hop collection point that can aggregate
 reports and correlate them with its own measurements, and it defines a
-correlation identifier that allows reports from subscribers, relays, and
-publishers to be combined at any collection point.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+session identifier, which the server of a MoQT session assigns and sends in
+SETUP, that allows reports from subscribers, relays, and publishers to be
+combined at any collection point.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1308,7 +1310,7 @@ publishers to be combined at any collection point.<a href="#section-abstract-2" 
                 <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-passing-on-the-peers-metric" class="internal xref">Passing On the Peer's Metric Sets</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2">
-                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-correlation_id-setup-option" class="internal xref">CORRELATION_ID Setup Option</a></p>
+                <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-session_uid-setup-option" class="internal xref">SESSION_UID Setup Option</a></p>
 </li>
             </ul>
 </li>
@@ -1455,12 +1457,15 @@ set or member.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
 "<span class="bcp14">MAY</span>", and "<span class="bcp14">OPTIONAL</span>" in this document are to be interpreted as
 described in BCP 14 <span>[<a href="#RFC2119" class="cite xref">RFC2119</a>]</span> <span>[<a href="#RFC8174" class="cite xref">RFC8174</a>]</span> when, and only when, they
 appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶</a></p>
-<p id="section-2-2">This document uses the terms defined in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, including Session, Track,
-Track Namespace, Group, Object, Publisher, Subscriber, and Relay. In addition:<a href="#section-2-2" class="pilcrow">¶</a></p>
+<p id="section-2-2">This document uses the terms defined in <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>, including Session, Client,
+Server, Track, Track Namespace, Group, Object, Publisher, Subscriber, and Relay.
+Client and server are the two roles in a session; publisher and subscriber are
+roles for a track. An endpoint can publish some tracks and subscribe to others on
+the same session. In addition:<a href="#section-2-2" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-2-3">
         <dt id="section-2-3.1">Reporter:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.2">
-          <p id="section-2-3.2.1">A publisher, subscriber, or relay that produces metric sets.<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
+          <p id="section-2-3.2.1">An endpoint or relay that produces metric sets.<a href="#section-2-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.3">Collector:</dt>
@@ -1502,10 +1507,11 @@ reporter uses for media, so that the first collection point is the relay at
 the other end of that session.<a href="#section-2-3.16.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-3.17">Correlation ID:</dt>
+<dt id="section-2-3.17">Session UID:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.18">
-          <p id="section-2-3.18.1">A value shared by both endpoints of a MoQT session that allows their metric
-sets for that session to be combined.<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
+          <p id="section-2-3.18.1">A value that the server of a MoQT session assigns and sends to the client in
+SETUP (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), which both endpoints report so that their metric sets
+for that session can be combined.<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1775,6 +1781,10 @@ types, with which a relay describes itself.<a href="#section-4-3" class="pilcrow
           </tr>
         </tbody>
       </table>
+<p id="section-4-5">A reporter describes each track that it publishes on a session in an
+<code>outbound-track</code> set, and each track that it subscribes to in an <code>inbound-track</code>
+set. An endpoint that publishes and subscribes on the same session reports sets of
+both kinds, and its role in the session is in its <code>session</code> set.<a href="#section-4-5" class="pilcrow">¶</a></p>
 <div id="session">
 <section id="section-4.1">
         <h3 id="name-session">
@@ -1782,61 +1792,67 @@ types, with which a relay describes itself.<a href="#section-4-3" class="pilcrow
         </h3>
 <span class="break"></span><dl class="dlParallel" id="section-4.1-1">
           <dt id="section-4.1-1.1">
-<code>transportId</code>:</dt>
+<code>role</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.2">
-            <p id="section-4.1-1.2.1">Attribute. The <code>id</code> of the <code>transport</code> set for this session.<a href="#section-4.1-1.2.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.2.1">Attribute. The reporter's role in the session, <code>client</code> or <code>server</code> (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>).<a href="#section-4.1-1.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.3">
-<code>version</code>:</dt>
+<code>transportId</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.4">
-            <p id="section-4.1-1.4.1">Attribute. The negotiated MoQT version.<a href="#section-4.1-1.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.4.1">Attribute. The <code>id</code> of the <code>transport</code> set for this session.<a href="#section-4.1-1.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.5">
-<code>binding</code>:</dt>
+<code>version</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.6">
-            <p id="section-4.1-1.6.1">Attribute. <code>quic</code> or <code>webtransport</code>.<a href="#section-4.1-1.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.6.1">Attribute. The negotiated MoQT version.<a href="#section-4.1-1.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.7">
-<code>state</code>:</dt>
+<code>binding</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.8">
-            <p id="section-4.1-1.8.1">Attribute. One of <code>connecting</code>, <code>established</code>, <code>draining</code>, or <code>closed</code>.<a href="#section-4.1-1.8.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.8.1">Attribute. <code>quic</code> or <code>webtransport</code>.<a href="#section-4.1-1.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.9">
-<code>setupTime</code>:</dt>
+<code>state</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.10">
-            <p id="section-4.1-1.10.1">Gauge, seconds. Time from the start of the connection to completion of the
-MoQT session setup.<a href="#section-4.1-1.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.10.1">Attribute. One of <code>connecting</code>, <code>established</code>, <code>draining</code>, or <code>closed</code>.<a href="#section-4.1-1.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.11">
-<code>goawaysReceived</code>:</dt>
+<code>setupTime</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.12">
-            <p id="section-4.1-1.12.1">Counter. GOAWAY messages received.<a href="#section-4.1-1.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.12.1">Gauge, seconds. Time from the start of the connection to completion of the
+MoQT session setup.<a href="#section-4.1-1.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.13">
-<code>correlationId</code>:</dt>
+<code>goawaysReceived</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.14">
-            <p id="section-4.1-1.14.1">Attribute. The correlation ID of the session (<a href="#correlation-id" class="auto internal xref">Section 7.2</a>), as
-lowercase hexadecimal.<a href="#section-4.1-1.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.14.1">Counter. GOAWAY messages received.<a href="#section-4.1-1.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.15">
-<code>sessionReference</code>:</dt>
+<code>sessionUid</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.16">
-            <p id="section-4.1-1.16.1">Attribute. The reference that a relay assigned to the session and made known to
-its peer, as defined in <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>.<a href="#section-4.1-1.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.16.1">Attribute. The session UID of the session (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), as 16 lowercase
+hexadecimal digits.<a href="#section-4.1-1.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.17">
-<code>peerReporterId</code>:</dt>
+<code>sessionReference</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.18">
-            <p id="section-4.1-1.18.1">Attribute. The reporter <code>id</code> of the peer, when known, for example from an
-analytics track that the peer publishes on this session.<a href="#section-4.1-1.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.18.1">Attribute. The reference that a relay assigned to the session and made known to
+its peer, as defined in <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>.<a href="#section-4.1-1.18.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.1-1.19">
+<code>peerReporterId</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.1-1.20">
+            <p id="section-4.1-1.20.1">Attribute. The reporter <code>id</code> of the peer, when known, for example from an
+analytics track that the peer publishes on this session.<a href="#section-4.1-1.20.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -2022,8 +2038,10 @@ is available.<a href="#section-4.3-4.16.1" class="pilcrow">¶</a></p>
         <h3 id="name-outbound-track">
 <a href="#section-4.4" class="section-number selfRef">4.4. </a><a href="#name-outbound-track" class="section-name selfRef">outbound-track</a>
         </h3>
-<p id="section-4.4-1">An <code>outbound-track</code> set describes a track that the reporter sends on one
-session. Byte counts in track sets count object payload bytes.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.4-1">An <code>outbound-track</code> set describes a track for which the reporter is the
+publisher on one session: the reporter sends its objects, whether the
+subscription began with a SUBSCRIBE from the peer or a PUBLISH from the reporter.
+Byte counts in track sets count object payload bytes.<a href="#section-4.4-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-4.4-2">
           <dt id="section-4.4-2.1">
 <code>namespace</code>, <code>trackName</code>:</dt>
@@ -2119,8 +2137,8 @@ group first and then object.<a href="#section-4.4-2.26.1" class="pilcrow">¶</a>
         <h3 id="name-inbound-track">
 <a href="#section-4.5" class="section-number selfRef">4.5. </a><a href="#name-inbound-track" class="section-name selfRef">inbound-track</a>
         </h3>
-<p id="section-4.5-1">An <code>inbound-track</code> set describes a track that the reporter receives on one
-session.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
+<p id="section-4.5-1">An <code>inbound-track</code> set describes a track for which the reporter is the
+subscriber on one session: the reporter receives its objects.<a href="#section-4.5-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-4.5-2">
           <dt id="section-4.5-2.1">
 <code>namespace</code>, <code>trackName</code>, <code>sessionId</code>, <code>deliveryMode</code>:</dt>
@@ -2655,14 +2673,16 @@ fields:<a href="#section-5-1" class="pilcrow">¶</a></p>
         <dt id="section-5-2.1">
 <code>version</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.2">
-          <p id="section-5-2.2.1">The version of this format. For this document, <code>draft-00</code>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.2.1">The version of this format. For this document, <code>draft-01</code>.<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.3">
 <code>reporter</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.4">
-          <p id="section-5-2.4.1">A map containing the reporter <code>id</code> and its <code>role</code>: <code>publisher</code>,
-<code>subscriber</code>, or <code>relay</code>. It <span class="bcp14">MAY</span> also contain a <code>userId</code>, an opaque identifier
+          <p id="section-5-2.4.1">A map containing the reporter <code>id</code>. A relay (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>) also includes <code>relay</code>
+with the value <code>true</code>. The reporter's role in each session, and whether it
+publishes or subscribes to each track, are given by its metric sets (<a href="#sets" class="auto internal xref">Section 4</a>).
+The map <span class="bcp14">MAY</span> also contain a <code>userId</code>, an opaque identifier
 of the user that the application supplies, for example from the accounts of
 its service. How a <code>userId</code> is assigned and how long it persists are outside
 the scope of this document. It <span class="bcp14">MAY</span> also contain the <code>client</code> and <code>location</code>
@@ -2793,13 +2813,14 @@ names.<a href="#section-5.2-8" class="pilcrow">¶</a></p>
         <h3 id="name-example">
 <a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-example" class="section-name selfRef">Example</a>
         </h3>
-<p id="section-5.3-1">The following JSON Metric Report contains three metric sets from a subscriber:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-1">The following JSON Metric Report contains three metric sets from an endpoint
+that receives and plays one track:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 <span id="name-example-metric-report"></span><figure id="figure-1">
           <div class="lang-json sourcecode" id="section-5.3-2.1">
 <pre>
 {
-  "version": "draft-00",
-  "reporter": { "id": "c7f3a1", "role": "subscriber" },
+  "version": "draft-01",
+  "reporter": { "id": "c7f3a1" },
   "generatedAt": 1790438400250,
   "sequence": 42,
   "sets": [
@@ -3135,11 +3156,11 @@ member of its own <code>session</code> set, and an aggregating relay can combine
 metric sets directly.<a href="#section-7-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-7-3.3">Correlation ID:</dt>
+<dt id="section-7-3.3">Session UID:</dt>
         <dd style="margin-left: 1.5em" id="section-7-3.4">
           <p id="section-7-3.4.1">When reports are delivered to another collection point, both endpoints report
-the session's correlation ID (<a href="#correlation-id" class="auto internal xref">Section 7.2</a>) in the <code>correlationId</code>
-member of their <code>session</code> sets, and a collector joins sets with equal values.<a href="#section-7-3.4.1" class="pilcrow">¶</a></p>
+the session UID (<a href="#session-uid" class="auto internal xref">Section 7.2</a>) in the <code>sessionUid</code> member of their
+<code>session</code> sets, and a collector joins sets with equal values.<a href="#section-7-3.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-7-3.5">Session reference:</dt>
@@ -3191,28 +3212,31 @@ that they are unique and consistent among its own; and<a href="#section-7.1-2.2.
 the peer's own reports <span class="bcp14">SHOULD</span> prefer them.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="correlation-id">
+<div id="session-uid">
 <section id="section-7.2">
-        <h3 id="name-correlation_id-setup-option">
-<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-correlation_id-setup-option" class="section-name selfRef">CORRELATION_ID Setup Option</a>
+        <h3 id="name-session_uid-setup-option">
+<a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-session_uid-setup-option" class="section-name selfRef">SESSION_UID Setup Option</a>
         </h3>
-<p id="section-7.2-1">A MoQT client <span class="bcp14">MAY</span> include the CORRELATION_ID Setup Option in its SETUP message
-(<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>). Its value is an opaque byte string of 8 to 32 bytes that the client
-generates randomly for each session. A client <span class="bcp14">MUST NOT</span> use the same value for
-more than one session, and <span class="bcp14">MUST NOT</span> derive it from an identifier of the user or
-device.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<p id="section-7.2-2">A server that receives the CORRELATION_ID Setup Option <span class="bcp14">SHOULD</span> report its value
-in the <code>correlationId</code> member of its <code>session</code> set for the session, and the
-client reports the same value in its own <code>session</code> set. A relay that is itself
-a client of an upstream relay generates a separate value for each upstream
-session. Endpoints that do not implement this document ignore the option, as
-<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for unknown Setup Options.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
-<p id="section-7.2-3">A server that does not implement the option can still record the URL of a session. A
-client that uses WebTransport <span class="bcp14">MAY</span> therefore also add the value to the query of the
-URL to which it connects, in lowercase hexadecimal, as the value of a parameter named
-<code>moq-correlation-id</code>. Because a server can treat a URL with an unexpected query as
-unknown, a client does this only if it is configured to, or if the URL that it was
-given already contains the parameter with an empty value.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.2-1">A MoQT server <span class="bcp14">MAY</span> include the SESSION_UID Setup Option in its SETUP message
+(<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>) when the session uses a version of MoQT whose variable-length
+integers can encode 64 bits. Its Type is even, so its value is a single
+variable-length integer: a 64-bit value from a cryptographically secure random
+generator, new for each session. A server <span class="bcp14">MUST NOT</span> use the same value for more
+than one session, and <span class="bcp14">MUST NOT</span> derive it from an identifier of the client's
+user or device.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">A client <span class="bcp14">MUST NOT</span> send the SESSION_UID Setup Option, and a server that receives
+one ignores it.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-3">Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
+a JSON number, because some JSON implementations cannot represent every 64-bit
+integer exactly. Random 64-bit values are enough to tell sessions apart where
+reports are combined: a collision becomes likely only after billions of
+sessions, and a join also matches the relay and the time of the session.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.2-4">A client that receives the option <span class="bcp14">SHOULD</span> report its value in the <code>sessionUid</code>
+member of its <code>session</code> set for the session, and the server reports the same
+value in its own <code>session</code> set. A relay that is the client of an upstream relay
+reports the value that the upstream relay sent for that session. Endpoints that
+do not implement this document ignore the option, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for
+unknown Setup Options.<a href="#section-7.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3601,11 +3625,12 @@ configuration supplies it.<a href="#section-11-4" class="pilcrow">¶</a></p>
 <p id="section-11-5">Members of the <code>environment</code> set can help to identify a device when they are
 combined over time. A reporter <span class="bcp14">SHOULD</span> include the set only when it is requested, and
 <span class="bcp14">SHOULD</span> sample it no more often than it sends reports.<a href="#section-11-5" class="pilcrow">¶</a></p>
-<p id="section-11-6">The correlation ID links a subscriber's reports to a relay's records of the
-same session. It is generated per session (<a href="#correlation-id" class="auto internal xref">Section 7.2</a>) so that it does
-not link a subscriber's sessions to one another. Aggregation at a relay
-(<a href="#aggregation" class="auto internal xref">Section 6.4</a>) can reduce the amount of per-subscriber data that leaves the
-edge.<a href="#section-11-6" class="pilcrow">¶</a></p>
+<p id="section-11-6">The session UID links a client's reports to the server's records of the same
+session. It is new for every session (<a href="#session-uid" class="auto internal xref">Section 7.2</a>) so that it does not link
+a client's sessions to one another. Anyone who knows a session's UID can send
+reports under it, so endpoints and collectors <span class="bcp14">SHOULD</span> keep it out of public data
+and out of logs that others can read. Aggregation at a relay (<a href="#aggregation" class="auto internal xref">Section 6.4</a>)
+can reduce the amount of per-subscriber data that leaves the edge.<a href="#section-11-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana">
@@ -3629,28 +3654,29 @@ Options" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</
         </thead>
         <tbody>
           <tr>
-            <td class="text-left" rowspan="1" colspan="1">TBD (odd value)</td>
-            <td class="text-left" rowspan="1" colspan="1">CORRELATION_ID</td>
+            <td class="text-left" rowspan="1" colspan="1">TBD (even value)</td>
+            <td class="text-left" rowspan="1" colspan="1">SESSION_UID</td>
             <td class="text-left" rowspan="1" colspan="1">
-              <a href="#correlation-id" class="auto internal xref">Section 7.2</a>
+              <a href="#session-uid" class="auto internal xref">Section 7.2</a>
 </td>
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">A future revision is expected to request:<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-3">Until a value is assigned, experimental implementations use 0xA11C1C.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-4">A future revision is expected to request:<a href="#section-12-4" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-12-4.1">
-          <p id="section-12-4.1.1">registration of the media type <code>application/moq-analytics+json</code>;<a href="#section-12-4.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-12-5.1">
+          <p id="section-12-5.1.1">registration of the media type <code>application/moq-analytics+json</code>;<a href="#section-12-5.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="section-12-4.2">
-          <p id="section-12-4.2.1">registration of the MSF packaging value <code>moqanalytics</code>, if MSF establishes a
-registry for packaging values; and<a href="#section-12-4.2.1" class="pilcrow">¶</a></p>
+        <li class="normal" id="section-12-5.2">
+          <p id="section-12-5.2.1">registration of the MSF packaging value <code>moqanalytics</code>, if MSF establishes a
+registry for packaging values; and<a href="#section-12-5.2.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="section-12-4.3">
-          <p id="section-12-4.3.1">a registry of metric set types and members, recording for each its name, a
+        <li class="normal" id="section-12-5.3">
+          <p id="section-12-5.3.1">a registry of metric set types and members, recording for each its name, a
 numeric identifier, its value type and unit, and its defining specification.
 Encodings that identify members by number (<a href="#encodings" class="auto internal xref">Section 5.2</a>) use these
-identifiers.<a href="#section-12-4.3.1" class="pilcrow">¶</a></p>
+identifiers.<a href="#section-12-5.3.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
@@ -3815,7 +3841,7 @@ metric-report = {
 
 reporter = {
   id: tstr,
-  role: "publisher" / "subscriber" / "relay",
+  ? relay: true,
   ? userId: tstr,
   ? client: client,
   ? location: reporter-location,
@@ -3886,13 +3912,14 @@ $metric-set /= session-set / requests-set / transport-set /
 
 session-set = {
   set-common&lt;"session"&gt;,
+  ? role: "client" / "server",
   ? transportId: tstr,
   ? version: tstr,
   ? binding: "quic" / "webtransport",
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
   ? goawaysReceived: counter,
-  ? correlationId: tstr,
+  ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
   * $$session-members,
   * ext-key =&gt; any,
