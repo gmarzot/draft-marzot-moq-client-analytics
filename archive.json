@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-10T13:58:02.707239+00:00",
+  "timestamp": "2026-12-13T12:47:59.716039+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -159,9 +159,17 @@
       "labels": [],
       "body": "The draft has the client make up the ID that links its reports to a relay's records (CORRELATION_ID). Open issue 11 asks whether a server should be able to send one. I propose that the server assigns it, and that this replaces CORRELATION_ID.\n\n**Proposal**\n- When a session opens, the relay generates a random 16-byte value (a UUID) and sends it in its SETUP, in a new Setup Option, SESSION_UID.\n- The client reports the value as `sessionUid` in its `session` set, wherever its reports go. The relay keeps the same value with its own record of the session.\n- `sessionUid` replaces `correlationId`, and also the `sessionReference` that #15 adds. The URL form of the correlation ID in #15 goes away.\n\n**Why**\n- The relay vouches for the value: a client cannot choose one that collides with another session's.\n- It works with a collector that is not the relay, and in any browser, because the MoQT library reads SETUP itself.\n- It still works when TLS ends at a load balancer in front of the relay.\n- An endpoint that does not know the option ignores it, as MOQT requires.\n\n**Code point**\n- New Setup Options are registered under Specification Required. There is no private range, and custom options SHOULD request a provisional registration (draft-ietf-moq-transport-22, Section 16.4).\n- The type has to be odd, since the value is bytes, and must not be a grease value.\n- Until one is assigned, the experimental implementation uses 0xA11C1D.\n\n**To do**\n- [ ] Replace the CORRELATION_ID section, the `session` set members and the CDDL\n- [ ] Update the IANA considerations and request a provisional registration\n- [ ] Privacy text: a new value for every session, and it stays out of logs and public data, since anyone who knows it can send reports under it\n\n**Open questions**\n- Is the length fixed at 16 bytes, or should other lengths be allowed?\n- Should a relay be allowed to derive the value from the TLS session (a keying material exporter), so that a client can also compute it?\n",
       "createdAt": "2026-12-08T14:57:37Z",
-      "updatedAt": "2026-12-08T14:57:37Z",
+      "updatedAt": "2026-12-12T21:50:31Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "gmarzot",
+          "authorAssociation": "OWNER",
+          "body": "On the open question of length: a value of variable length, from 8 to 16 bytes, with guidance on how to make it.\n\n**Proposal**\n- SESSION_UID carries 8 to 16 bytes. A client ignores a value outside that range, as if the option were absent.\n- At least 64 bits of the value are random, from a cryptographically secure generator. The value is new for every session and never reused. The rest is up to the server: for example, a prefix that names the relay, or a 16-byte random value such as a version 4 UUID.\n- The value is opaque. A client does not parse it, and reports it as the lowercase hex of its bytes, so `sessionUid` is 16 to 32 hex digits.\n\n**Why a range and not any length**\n- A client and a collector need limits to check a value and to size fields, and the CDDL for `sessionUid` needs one too.\n- A short value collides between sessions and can be guessed, and anyone who knows a session's value can send reports under it.\n- 8 bytes lets a server send an ID it already has. moqx sends its random 64-bit per-session mlog ID (openmoq/moqx#1188), so a client's reports match the relay's logs with no new state. aiomoqt-relay sends a 16-byte UUID, and the aiomoqt client accepts 8 to 16 bytes (gmarzot/aiomoqt#590).\n\nThe range also leaves room for the other open question: a value derived from the TLS session can be any length within it.\n",
+          "createdAt": "2026-12-12T21:50:31Z",
+          "updatedAt": "2026-12-12T21:50:31Z"
+        }
+      ]
     }
   ],
   "pulls": [
@@ -550,6 +558,32 @@
       "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
       "headRefName": "gmarzot-roles",
       "headRefOid": "961e0ce8fb3b0ff3d74ee6a69a882e6221a038a9",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 18,
+      "id": "PR_kwDOUtX1cM8AAAABWZ7mQw",
+      "title": "Let the server assign the session ID in a SESSION_UID Setup Option",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/18",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "The server of a session assigns its ID and sends it in SETUP, in a new SESSION_UID Setup Option, replacing the client-generated CORRELATION_ID. Part of #16, with the length proposed in https://github.com/gmarzot/draft-marzot-moq-client-analytics/issues/16#issuecomment-7660587916. Builds on #17.\n\n- **SESSION_UID Setup Option** (replaces the CORRELATION_ID section):\n  - A server MAY send it. The value is 8 to 16 bytes, at least 64 bits of them random from a cryptographically secure generator, new for every session, and not derived from an identifier of the client's user or device. The rest is up to the server, for example a prefix that names the relay, or a version 4 UUID.\n  - A client MUST NOT send it, and a server ignores one. A client ignores a value shorter than 8 or longer than 16 bytes, as if the option were absent.\n  - Both endpoints report it in the `session` set. A relay that is the client of an upstream reports the value that the upstream sent.\n  - The URL query form (`moq-correlation-id`) is removed: a server that assigns the value has no use for it.\n- **`session` set:** `correlationId` becomes `sessionUid`, the lowercase hex of the value, 16 to 32 digits. The CDDL checks it with `.regexp \"([0-9a-f]{2}){8,16}\"`.\n- **Combining Reports, Conventions and Abstract:** \"correlation ID\" becomes \"session UID\".\n- **Privacy:** anyone who knows a session's UID can send reports under it, so it SHOULD stay out of public data and out of logs that others can read.\n- **IANA:** the registration becomes SESSION_UID, still TBD (odd value). Experimental implementations use 0xA11C1D until one is assigned.\n- **Open Issues:** new item 11, from #16: should a server be able to derive the value from the TLS session (a keying material exporter), so that a client can compute it too?\n\nNot in this PR:\n- `sessionReference` stays. #16 proposes that `sessionUid` replace it too, but it is defined in the relay diagnostics draft (RELAY-ANALYTICS, draft-altanai-moq-relay-diagnostics), so that change needs agreement there first.\n- The request for a provisional registration with IANA.\n\nImplementations: moqx sends 8 bytes (openmoq/moqx#1188). aiomoqt-relay sends 16, and the aiomoqt client accepts 8 to 16 (gmarzot/aiomoqt#590).\n\n**Checks.** On acf3df4: no reference to `correlation-id`, `correlationId` or `CORRELATION_ID` is left, and the draft build (Update Editor's Copy, on the push and on this PR) passes with no kramdown-rfc or xml2rfc warnings. Rendered: https://gmarzot.github.io/draft-marzot-moq-client-analytics/gmarzot-session-uid/draft-marzot-moq-analytics.html. The CDDL was not validated with a CDDL tool.\n",
+      "createdAt": "2026-12-12T23:52:14Z",
+      "updatedAt": "2026-12-12T23:53:18Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "gmarzot-roles",
+      "baseRefOid": "961e0ce8fb3b0ff3d74ee6a69a882e6221a038a9",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "gmarzot-session-uid",
+      "headRefOid": "acf3df4e031ee7650ee33273b30fe5dfa495c537",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
