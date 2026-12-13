@@ -96,11 +96,9 @@ informative:
       org: OpenTelemetry Authors
     date: false
   RELAY-ANALYTICS:
-    title: "Relay Analytics and Diagnostics for Media over QUIC Transport (MOQT)"
-    target: https://github.com/altanai/draft-altanai-moq-relay-diagnostics
+    title: "Relay Analytics and Diagnostics for Media over QUIC Transport"
+    target: https://github.com/gmarzot/draft-marzot-moq-relay-analytics
     author:
-      -
-        name: Altanai Bisht
       -
         name: Giovanni Marzot
     date: false
@@ -409,10 +407,6 @@ both kinds, and its role in the session is in its `session` set.
 `sessionUid`:
 : Attribute. The session UID of the session ({{session-uid}}), as 16 lowercase
   hexadecimal digits.
-
-`sessionReference`:
-: Attribute. The reference that a relay assigned to the session and made known to
-  its peer, as defined in {{RELAY-ANALYTICS}}.
 
 `peerReporterId`:
 : Attribute. The reporter `id` of the peer, when known, for example from an
@@ -1221,14 +1215,11 @@ Session UID:
   the session UID ({{session-uid}}) in the `sessionUid` member of their
   `session` sets, and a collector joins sets with equal values.
 
-Session reference:
-: A relay can assign a reference to the session and make it known to its peer, on
-  the session-level track defined in {{RELAY-ANALYTICS}}. Both report it in the
-  `sessionReference` member of their `session` sets, and a collector joins them in
-  the same way. It can also tell the collector which relay served a client that
-  reached it through a shared address.
+  A relay also reports the session UID in the `session` set that it gives its
+  peer on the session-level track defined in {{RELAY-ANALYTICS}}, so a client
+  that passes on that set ({{passing-on}}) passes on the value with it.
 
-A collection point that has none of these can only infer which metric sets belong
+A collection point that has neither can only infer which metric sets belong
 together, for example from the network address of the peer, the start of the
 session, its tracks, and byte counts that grow alike. Several sessions of one
 address are separate sessions. A collector SHOULD record that such a join is
