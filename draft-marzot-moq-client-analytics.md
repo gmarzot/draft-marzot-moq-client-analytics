@@ -3,7 +3,7 @@ title: "Metrics and Analytics Delivery for Media over QUIC Transport"
 abbrev: "MoQT Analytics"
 category: std
 
-docname: draft-marzot-moq-analytics-latest
+docname: draft-marzot-moq-client-analytics-latest
 submissiontype: IETF
 number:
 date:
@@ -23,7 +23,7 @@ venue:
   mail: "moq@ietf.org"
   arch: "https://mailarchive.ietf.org/arch/browse/moq/"
   github: "gmarzot/draft-marzot-moq-client-analytics"
-  latest: "https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-marzot-moq-analytics.html"
+  latest: "https://gmarzot.github.io/draft-marzot-moq-client-analytics/draft-marzot-moq-client-analytics.html"
 
 author:
  -
