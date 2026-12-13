@@ -407,8 +407,8 @@ both kinds, and its role in the session is in its `session` set.
 : Counter. GOAWAY messages received.
 
 `sessionUid`:
-: Attribute. The session UID of the session ({{session-uid}}), as the lowercase
-  hexadecimal of its bytes: 16 to 32 digits.
+: Attribute. The session UID of the session ({{session-uid}}), as 16 lowercase
+  hexadecimal digits.
 
 `sessionReference`:
 : Attribute. The reference that a relay assigned to the session and made known to
@@ -1263,17 +1263,21 @@ the peer's own reports SHOULD prefer them.
 ## SESSION_UID Setup Option {#session-uid}
 
 A MoQT server MAY include the SESSION_UID Setup Option in its SETUP message
-({{MOQT}}). Its value is an opaque byte string of 8 to 16 bytes that identifies
-the session. At least 64 bits of the value MUST be random, from a
-cryptographically secure generator. A server MUST NOT use the same value for
-more than one session, and MUST NOT derive it from an identifier of the client's
-user or device. The rest of the value is up to the server: for example, a prefix
-that names the relay, or a 16-byte random value such as a version 4 UUID.
+({{MOQT}}) when the session uses a version of MoQT whose variable-length
+integers can encode 64 bits. Its Type is even, so its value is a single
+variable-length integer: a 64-bit value from a cryptographically secure random
+generator, new for each session. A server MUST NOT use the same value for more
+than one session, and MUST NOT derive it from an identifier of the client's
+user or device.
 
 A client MUST NOT send the SESSION_UID Setup Option, and a server that receives
-one ignores it. A client that receives a value shorter than 8 bytes or longer
-than 16 bytes ignores it, as if the option were absent. A client does not parse
-the value.
+one ignores it.
+
+Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
+a JSON number, because some JSON implementations cannot represent every 64-bit
+integer exactly. Random 64-bit values are enough to tell sessions apart where
+reports are combined: a collision becomes likely only after billions of
+sessions, and a join also matches the relay and the time of the session.
 
 A client that receives the option SHOULD report its value in the `sessionUid`
 member of its `session` set for the session, and the server reports the same
@@ -1477,10 +1481,10 @@ Options" registry established by {{MOQT}}:
 
 | Type | Name | Specification |
 |---|---|---|
-| TBD (odd value) | SESSION_UID | {{session-uid}} |
+| TBD (even value) | SESSION_UID | {{session-uid}} |
 {: title="Setup Option Registration"}
 
-Until a value is assigned, experimental implementations use 0xA11C1D.
+Until a value is assigned, experimental implementations use 0xA11C1C.
 
 A future revision is expected to request:
 
@@ -1599,7 +1603,7 @@ session-set = {
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
   ? goawaysReceived: counter,
-  ? sessionUid: tstr .regexp "([0-9a-f]{2}){8,16}",
+  ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
   * $$session-members,
   * ext-key => any,
@@ -1813,9 +1817,6 @@ The following questions are open for discussion:
 10. Should an aggregator also report a distribution for gauges that it samples
     repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
     gauge sufficient for a collector that also receives the unaggregated sets?
-11. Should a server be able to derive the session UID from the TLS session, for
-    example with a keying material exporter, so that a client can also compute
-    it?
 
 # Acknowledgments
 {:numbered="false"}
