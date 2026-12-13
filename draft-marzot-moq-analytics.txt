@@ -110,8 +110,9 @@ Table of Contents
      4.11. Histograms
      4.12. Extensions
    5.  Metric Reports
-     5.1.  Data Model and Encodings
-     5.2.  Example
+     5.1.  Client and Location
+     5.2.  Data Model and Encodings
+     5.3.  Example
    6.  Delivery over MoQT
      6.1.  Analytics Tracks
      6.2.  Collection Points
@@ -179,7 +180,7 @@ Table of Contents
       metric sets from one reporter.  Its data model is specified in
       CDDL [CDDL] independently of any encoding, and this document
       defines a JSON [JSON] encoding of it; other encodings can be added
-      (Section 5.1).
+      (Section 5.2).
 
    Delivery (Section 6):  A mapping of Metric Reports onto the objects
       of a MoQT analytics track, integration with the MSF and CMSF
@@ -684,6 +685,11 @@ Table of Contents
 
    totalStallTime:  Counter, seconds.  Time spent stalled after startup.
 
+   pauseCount:  Counter.  Times that playback was paused after startup.
+
+   totalPauseTime:  Counter, seconds.  Time spent paused after startup.
+      This time is not included in totalStallTime.
+
    nonRendered:  Counter.  Objects received but not rendered, for
       example because they arrived after their playback time.
 
@@ -752,7 +758,9 @@ Table of Contents
       subscriber, or relay.  It MAY also contain a userId, an opaque
       identifier of the user that the application supplies, for example
       from the accounts of its service.  How a userId is assigned and
-      how long it persists are outside the scope of this document.
+      how long it persists are outside the scope of this document.  It
+      MAY also contain the client and location maps described in
+      Section 5.1.
 
    generatedAt:  The time the report was generated, in milliseconds
       since the Unix epoch.
@@ -767,7 +775,30 @@ Table of Contents
    a lost report reduces the time resolution of the data but does not
    lose counts.
 
-5.1.  Data Model and Encodings
+5.1.  Client and Location
+
+   The client map describes the software and device of the reporter.
+   Each of its fields is OPTIONAL, and a reporter MUST omit a field that
+   it cannot determine:
+
+   *  appName and appVersion: the application, such as a media player;
+
+   *  browserName, browserVendor, and browserVersion: the web browser
+      that the application runs in, if any;
+
+   *  osName and osVersion: the operating system; and
+
+   *  deviceType: one of desktop, phone, tablet, tv, or other.  A laptop
+      is a desktop, and a set-top box is a tv.
+
+   The location map gives the approximate location of the reporter, as
+   supplied by its application.  It contains a country, which is an ISO
+   3166-1 alpha-2 code such as US, and OPTIONALLY a region, which is an
+   ISO 3166-2 subdivision code such as US-AZ [ISO3166].  It does not
+   carry a more precise location.  How the application determines the
+   location is outside the scope of this document.
+
+5.2.  Data Model and Encodings
 
    The metric sets in Section 4 and the Metric Report defined in this
    section form a data model that is independent of encoding.  The CDDL
@@ -830,7 +861,7 @@ Table of Contents
    [RFC9254], which can identify the nodes of a YANG data model by
    numeric identifiers instead of names.
 
-5.2.  Example
+5.3.  Example
 
    The following JSON Metric Report contains three metric sets from a
    subscriber:
@@ -1044,7 +1075,7 @@ Table of Contents
 
    *  MUST have a role value of metrics;
 
-   *  MUST have a mimeType value identifying the encoding (Section 5.1);
+   *  MUST have a mimeType value identifying the encoding (Section 5.2);
       and
 
    *  MAY include the connectionUri and token fields defined by [MSF],
@@ -1341,6 +1372,11 @@ Table of Contents
    reporter MUST NOT include one unless its application or configuration
    supplies it, and collectors SHOULD treat it as personal data.
 
+   The client and location maps (Section 5.1) can help to identify a
+   user, particularly in combination.  A reporter SHOULD include only
+   the fields that the collector needs, and MUST NOT include a location
+   unless its application or configuration supplies it.
+
    The correlation ID links a subscriber's reports to a relay's records
    of the same session.  It is generated per session (Section 7.1) so
    that it does not link a subscriber's sessions to one another.
@@ -1370,7 +1406,7 @@ Table of Contents
    *  a registry of metric set types and members, recording for each its
       name, a numeric identifier, its value type and unit, and its
       defining specification.  Encodings that identify members by number
-      (Section 5.1) use these identifiers.
+      (Section 5.2) use these identifiers.
 
 Use of Generative AI
 
@@ -1387,6 +1423,11 @@ Normative References
               Express Concise Binary Object Representation (CBOR) and
               JSON Data Structures", RFC 8610, DOI 10.17487/RFC8610,
               June 2019, <https://www.rfc-editor.org/rfc/rfc8610>.
+
+   [ISO3166]  International Organization for Standardization, "Codes for
+              the representation of names of countries and their
+              subdivisions", ISO 3166,
+              <https://www.iso.org/iso-3166-country-codes.html>.
 
    [JSON]     Bray, T., Ed., "The JavaScript Object Notation (JSON) Data
               Interchange Format", STD 90, RFC 8259,
@@ -1508,7 +1549,7 @@ Appendix A.  CDDL
 
    The following CDDL [CDDL] specifies the Metric Report data model.  It
    applies directly to the JSON encoding; other encodings represent it
-   as described in Section 5.1.
+   as described in Section 5.2.
 
    metric-report = {
      version: tstr,
@@ -1523,7 +1564,27 @@ Appendix A.  CDDL
      id: tstr,
      role: "publisher" / "subscriber" / "relay",
      ? userId: tstr,
+     ? client: client,
+     ? location: reporter-location,
      * ext-key => any,
+   }
+
+   client = {
+     ? appName: tstr,
+     ? appVersion: tstr,
+     ? browserName: tstr,
+     ? browserVendor: tstr,
+     ? browserVersion: tstr,
+     ? osName: tstr,
+     ? osVersion: tstr,
+     ? deviceType: "desktop" / "phone" / "tablet" / "tv" / "other",
+     * ext-key => any,
+   }
+
+   ; ISO 3166-1 alpha-2 country and ISO 3166-2 subdivision
+   reporter-location = {
+     country: tstr .regexp "[A-Z]{2}",
+     ? region: tstr .regexp "[A-Z]{2}-[A-Z0-9]{1,3}",
    }
 
    ; Extension keys are reverse domain names, e.g., "com.example.fooBar"
@@ -1726,6 +1787,8 @@ Appendix A.  CDDL
      ? deadline: seconds,
      ? stallCount: counter,
      ? totalStallTime: seconds,
+     ? pauseCount: counter,
+     ? totalPauseTime: seconds,
      ? nonRendered: counter,
      ? switches: counter,
      * ext-key => any,
