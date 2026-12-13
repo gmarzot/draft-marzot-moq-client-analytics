@@ -1065,7 +1065,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Marzot &amp; Bisht</td>
-<td class="center">Expires 8 June 2027</td>
+<td class="center">Expires 16 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1078,12 +1078,12 @@ svg {
 <dd class="internet-draft">draft-marzot-moq-analytics-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-05" class="published">5 December 2026</time>
+<time datetime="2026-12-13" class="published">13 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-08">8 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-16">16 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1152,7 +1152,7 @@ publishers to be combined at any collection point.<a href="#section-abstract-2" 
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 8 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 16 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2994,14 +2994,18 @@ other sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
           <span class="bcp14">MAY</span> contain the placeholder <code>%reporterId%</code>, which the subscriber replaces with
 its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
 <p id="section-6.6-8">A subscriber that does not support the encoding identified by <code>mimeType</code> <span class="bcp14">MUST NOT</span> publish that analytics track.<a href="#section-6.6-8" class="pilcrow">¶</a></p>
+<p id="section-6.6-9">A publish track object follows the same structure as any other track object, so
+<code>isLive</code> is required (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>). A catalog that omits it is invalid, and strict
+parsers reject the whole catalog rather than the single track.<a href="#section-6.6-9" class="pilcrow">¶</a></p>
 <span id="name-catalog-requesting-analytic"></span><figure id="figure-2">
-          <div class="lang-json sourcecode" id="section-6.6-9.1">
+          <div class="lang-json sourcecode" id="section-6.6-10.1">
 <pre>
 "publishTracks": [
   {
     "namespace": "analytics.example.com/v1/%reporterId%",
     "name": "qoe",
     "packaging": "moqanalytics",
+    "isLive": true,
     "role": "metrics",
     "mimeType": "application/moq-analytics+cbor",
     "connectionUri": "moqt://collector.example.com:4443",
@@ -3015,10 +3019,10 @@ its reporter <code>id</code>.<a href="#section-6.6-7" class="pilcrow">¶</a></p>
 <figcaption><a href="#figure-2" class="selfRef">Figure 2</a>:
 <a href="#name-catalog-requesting-analytic" class="selfRef">Catalog Requesting Analytics</a>
           </figcaption></figure>
-<p id="section-6.6-10">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
+<p id="section-6.6-11">Because CMSF uses the MSF catalog, the same declaration applies to CMSF
 catalogs. A catalog <span class="bcp14">MAY</span> declare several analytics tracks, for example one with
 a short interval for QoE metrics and one with a long interval for transport
-metrics.<a href="#section-6.6-10" class="pilcrow">¶</a></p>
+metrics.<a href="#section-6.6-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="configured">

@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 8 June 2027                                       Cisco Systems
-                                                         5 December 2026
+Expires: 16 June 2027                                      Cisco Systems
+                                                        13 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -67,7 +67,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 8 June 2027.
+   This Internet-Draft will expire on 16 June 2027.
 
 Copyright Notice
 
@@ -1073,11 +1073,17 @@ Table of Contents
    A subscriber that does not support the encoding identified by
    mimeType MUST NOT publish that analytics track.
 
+   A publish track object follows the same structure as any other track
+   object, so isLive is required ([MSF]).  A catalog that omits it is
+   invalid, and strict parsers reject the whole catalog rather than the
+   single track.
+
    "publishTracks": [
      {
        "namespace": "analytics.example.com/v1/%reporterId%",
        "name": "qoe",
        "packaging": "moqanalytics",
+       "isLive": true,
        "role": "metrics",
        "mimeType": "application/moq-analytics+cbor",
        "connectionUri": "moqt://collector.example.com:4443",
