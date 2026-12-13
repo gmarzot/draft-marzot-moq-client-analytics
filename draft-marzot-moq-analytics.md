@@ -135,8 +135,9 @@ endpoint directed by an MSF or CMSF catalog or to a collector configured by the
 reporter. It describes reverse-path delivery, in which a relay operated by or on
 behalf of the publisher acts as a first-hop collection point that can aggregate
 reports and correlate them with its own measurements, and it defines a
-correlation identifier that allows reports from subscribers, relays, and
-publishers to be combined at any collection point.
+session identifier, which the server of a MoQT session assigns and sends in
+SETUP, that allows reports from subscribers, relays, and publishers to be
+combined at any collection point.
 
 --- middle
 
@@ -204,11 +205,14 @@ set or member.
 
 {::boilerplate bcp14-tagged}
 
-This document uses the terms defined in {{MOQT}}, including Session, Track,
-Track Namespace, Group, Object, Publisher, Subscriber, and Relay. In addition:
+This document uses the terms defined in {{MOQT}}, including Session, Client,
+Server, Track, Track Namespace, Group, Object, Publisher, Subscriber, and Relay.
+Client and server are the two roles in a session; publisher and subscriber are
+roles for a track. An endpoint can publish some tracks and subscribe to others on
+the same session. In addition:
 
 Reporter:
-: A publisher, subscriber, or relay that produces metric sets.
+: An endpoint or relay that produces metric sets.
 
 Collector:
 : A component that receives, stores, aggregates, or presents metric sets.
@@ -235,9 +239,10 @@ Reverse-Path Delivery:
   reporter uses for media, so that the first collection point is the relay at
   the other end of that session.
 
-Correlation ID:
-: A value shared by both endpoints of a MoQT session that allows their metric
-  sets for that session to be combined.
+Session UID:
+: A value that the server of a MoQT session assigns and sends to the client in
+  SETUP ({{session-uid}}), which both endpoints report so that their metric sets
+  for that session can be combined.
 
 Member and field names in this document use lowerCamelCase, consistent with
 {{WEBRTC-STATS}} and the MSF catalog. Metric set type names use lowercase words
@@ -374,7 +379,15 @@ types, with which a relay describes itself.
 | `environment` | environment | Conditions at the reporter |
 {: title="Metric Set Types"}
 
+A reporter describes each track that it publishes on a session in an
+`outbound-track` set, and each track that it subscribes to in an `inbound-track`
+set. An endpoint that publishes and subscribes on the same session reports sets of
+both kinds, and its role in the session is in its `session` set.
+
 ## session
+
+`role`:
+: Attribute. The reporter's role in the session, `client` or `server` ({{MOQT}}).
 
 `transportId`:
 : Attribute. The `id` of the `transport` set for this session.
@@ -395,9 +408,9 @@ types, with which a relay describes itself.
 `goawaysReceived`:
 : Counter. GOAWAY messages received.
 
-`correlationId`:
-: Attribute. The correlation ID of the session ({{correlation-id}}), as
-  lowercase hexadecimal.
+`sessionUid`:
+: Attribute. The session UID of the session ({{session-uid}}), as 16 lowercase
+  hexadecimal digits.
 
 `sessionReference`:
 : Attribute. The reference that a relay assigned to the session and made known to
@@ -505,8 +518,10 @@ some browsers none; see {{webtransport-stats}}.
 
 ## outbound-track
 
-An `outbound-track` set describes a track that the reporter sends on one
-session. Byte counts in track sets count object payload bytes.
+An `outbound-track` set describes a track for which the reporter is the
+publisher on one session: the reporter sends its objects, whether the
+subscription began with a SUBSCRIBE from the peer or a PUBLISH from the reporter.
+Byte counts in track sets count object payload bytes.
 
 `namespace`, `trackName`:
 : Attribute. The track namespace, as a list of strings, and the track name.
@@ -557,8 +572,8 @@ session. Byte counts in track sets count object payload bytes.
 
 ## inbound-track
 
-An `inbound-track` set describes a track that the reporter receives on one
-session.
+An `inbound-track` set describes a track for which the reporter is the
+subscriber on one session: the reporter receives its objects.
 
 `namespace`, `trackName`, `sessionId`, `deliveryMode`:
 : As for `outbound-track`.
@@ -834,11 +849,13 @@ A Metric Report carries metric sets from one reporter. It has the following
 fields:
 
 `version`:
-: The version of this format. For this document, `draft-00`.
+: The version of this format. For this document, `draft-01`.
 
 `reporter`:
-: A map containing the reporter `id` and its `role`: `publisher`,
-  `subscriber`, or `relay`. It MAY also contain a `userId`, an opaque identifier
+: A map containing the reporter `id`. A relay ({{MOQT}}) also includes `relay`
+  with the value `true`. The reporter's role in each session, and whether it
+  publishes or subscribes to each track, are given by its metric sets ({{sets}}).
+  The map MAY also contain a `userId`, an opaque identifier
   of the user that the application supplies, for example from the accounts of
   its service. How a `userId` is assigned and how long it persists are outside
   the scope of this document. It MAY also contain the `client` and `location`
@@ -932,12 +949,13 @@ names.
 
 ## Example {#example}
 
-The following JSON Metric Report contains three metric sets from a subscriber:
+The following JSON Metric Report contains three metric sets from an endpoint
+that receives and plays one track:
 
 ~~~ json
 {
-  "version": "draft-00",
-  "reporter": { "id": "c7f3a1", "role": "subscriber" },
+  "version": "draft-01",
+  "reporter": { "id": "c7f3a1" },
   "generatedAt": 1790438400250,
   "sequence": 42,
   "sets": [
@@ -1203,10 +1221,10 @@ Implicit binding:
   member of its own `session` set, and an aggregating relay can combine the
   metric sets directly.
 
-Correlation ID:
+Session UID:
 : When reports are delivered to another collection point, both endpoints report
-  the session's correlation ID ({{correlation-id}}) in the `correlationId`
-  member of their `session` sets, and a collector joins sets with equal values.
+  the session UID ({{session-uid}}) in the `sessionUid` member of their
+  `session` sets, and a collector joins sets with equal values.
 
 Session reference:
 : A relay can assign a reference to the session and make it known to its peer, on
@@ -1247,27 +1265,31 @@ reporter that does so:
 The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports SHOULD prefer them.
 
-## CORRELATION_ID Setup Option {#correlation-id}
+## SESSION_UID Setup Option {#session-uid}
 
-A MoQT client MAY include the CORRELATION_ID Setup Option in its SETUP message
-({{MOQT}}). Its value is an opaque byte string of 8 to 32 bytes that the client
-generates randomly for each session. A client MUST NOT use the same value for
-more than one session, and MUST NOT derive it from an identifier of the user or
-device.
+A MoQT server MAY include the SESSION_UID Setup Option in its SETUP message
+({{MOQT}}) when the session uses a version of MoQT whose variable-length
+integers can encode 64 bits. Its Type is even, so its value is a single
+variable-length integer: a 64-bit value from a cryptographically secure random
+generator, new for each session. A server MUST NOT use the same value for more
+than one session, and MUST NOT derive it from an identifier of the client's
+user or device.
 
-A server that receives the CORRELATION_ID Setup Option SHOULD report its value
-in the `correlationId` member of its `session` set for the session, and the
-client reports the same value in its own `session` set. A relay that is itself
-a client of an upstream relay generates a separate value for each upstream
-session. Endpoints that do not implement this document ignore the option, as
-{{MOQT}} requires for unknown Setup Options.
+A client MUST NOT send the SESSION_UID Setup Option, and a server that receives
+one ignores it.
 
-A server that does not implement the option can still record the URL of a session. A
-client that uses WebTransport MAY therefore also add the value to the query of the
-URL to which it connects, in lowercase hexadecimal, as the value of a parameter named
-`moq-correlation-id`. Because a server can treat a URL with an unexpected query as
-unknown, a client does this only if it is configured to, or if the URL that it was
-given already contains the parameter with an empty value.
+Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
+a JSON number, because some JSON implementations cannot represent every 64-bit
+integer exactly. Random 64-bit values are enough to tell sessions apart where
+reports are combined: a collision becomes likely only after billions of
+sessions, and a join also matches the relay and the time of the session.
+
+A client that receives the option SHOULD report its value in the `sessionUid`
+member of its `session` set for the session, and the server reports the same
+value in its own `session` set. A relay that is the client of an upstream relay
+reports the value that the upstream relay sent for that session. Endpoints that
+do not implement this document ignore the option, as {{MOQT}} requires for
+unknown Setup Options.
 
 
 # Export to Monitoring Systems {#export}
@@ -1449,11 +1471,12 @@ Members of the `environment` set can help to identify a device when they are
 combined over time. A reporter SHOULD include the set only when it is requested, and
 SHOULD sample it no more often than it sends reports.
 
-The correlation ID links a subscriber's reports to a relay's records of the
-same session. It is generated per session ({{correlation-id}}) so that it does
-not link a subscriber's sessions to one another. Aggregation at a relay
-({{aggregation}}) can reduce the amount of per-subscriber data that leaves the
-edge.
+The session UID links a client's reports to the server's records of the same
+session. It is new for every session ({{session-uid}}) so that it does not link
+a client's sessions to one another. Anyone who knows a session's UID can send
+reports under it, so endpoints and collectors SHOULD keep it out of public data
+and out of logs that others can read. Aggregation at a relay ({{aggregation}})
+can reduce the amount of per-subscriber data that leaves the edge.
 
 
 # IANA Considerations {#iana}
@@ -1463,8 +1486,10 @@ Options" registry established by {{MOQT}}:
 
 | Type | Name | Specification |
 |---|---|---|
-| TBD (odd value) | CORRELATION_ID | {{correlation-id}} |
+| TBD (even value) | SESSION_UID | {{session-uid}} |
 {: title="Setup Option Registration"}
+
+Until a value is assigned, experimental implementations use 0xA11C1C.
 
 A future revision is expected to request:
 
@@ -1504,7 +1529,7 @@ metric-report = {
 
 reporter = {
   id: tstr,
-  role: "publisher" / "subscriber" / "relay",
+  ? relay: true,
   ? userId: tstr,
   ? client: client,
   ? location: reporter-location,
@@ -1575,13 +1600,14 @@ $metric-set /= session-set / requests-set / transport-set /
 
 session-set = {
   set-common<"session">,
+  ? role: "client" / "server",
   ? transportId: tstr,
   ? version: tstr,
   ? binding: "quic" / "webtransport",
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
   ? goawaysReceived: counter,
-  ? correlationId: tstr,
+  ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
   * $$session-members,
   * ext-key => any,
