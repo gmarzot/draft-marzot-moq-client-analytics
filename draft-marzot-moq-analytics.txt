@@ -24,15 +24,16 @@ Abstract
    sessions, transports, tracks, subscriptions, media pipelines,
    playback, and relays.  It defines a Metric Report that carries metric
    sets, specified in CDDL as a data model that is independent of
-   encoding, with JSON and CBOR encodings.  It also defines how Metric
-   Reports are delivered as objects on MoQT analytics tracks, either to
-   an endpoint directed by an MSF or CMSF catalog or to a collector
-   configured by the reporter.  It describes reverse-path delivery, in
-   which a relay operated by or on behalf of the publisher acts as a
-   first-hop collection point that can aggregate reports and correlate
-   them with its own measurements, and it defines a correlation
-   identifier that allows reports from subscribers, relays, and
-   publishers to be combined at any collection point.
+   encoding, with JSON as its defined encoding and a mechanism for
+   adding others.  It also defines how Metric Reports are delivered as
+   objects on MoQT analytics tracks, either to an endpoint directed by
+   an MSF or CMSF catalog or to a collector configured by the reporter.
+   It describes reverse-path delivery, in which a relay operated by or
+   on behalf of the publisher acts as a first-hop collection point that
+   can aggregate reports and correlate them with its own measurements,
+   and it defines a correlation identifier that allows reports from
+   subscribers, relays, and publishers to be combined at any collection
+   point.
 
 About This Document
 
@@ -177,7 +178,8 @@ Table of Contents
    Metric Reports (Section 5):  A container that carries a batch of
       metric sets from one reporter.  Its data model is specified in
       CDDL [CDDL] independently of any encoding, and this document
-      defines a JSON [JSON] encoding and a CBOR [CBOR] encoding of it.
+      defines a JSON [JSON] encoding of it; other encodings can be added
+      (Section 5.1).
 
    Delivery (Section 6):  A mapping of Metric Reports onto the objects
       of a MoQT analytics track, integration with the MSF and CMSF
@@ -323,7 +325,8 @@ Table of Contents
    object identifiers are useful for local correlation and debugging,
    but are not suitable as dimensions of a time series.  Reporters
    SHOULD aggregate group- and object-level observations into counters
-   or histograms, as the metric sets in this document do.
+   or histograms, as the metric sets in this document do.  A userId
+   (Section 5) is likewise not suitable as a dimension of a time series.
 
    Track namespaces and track names can reveal content and viewing
    behavior, and can have high cardinality across a deployment.  A
@@ -746,7 +749,10 @@ Table of Contents
    version:  The version of this format.  For this document, draft-00.
 
    reporter:  A map containing the reporter id and its role: publisher,
-      subscriber, or relay.
+      subscriber, or relay.  It MAY also contain a userId, an opaque
+      identifier of the user that the application supplies, for example
+      from the accounts of its service.  How a userId is assigned and
+      how long it persists are outside the scope of this document.
 
    generatedAt:  The time the report was generated, in milliseconds
       since the Unix epoch.
@@ -769,61 +775,60 @@ Table of Contents
    member names, value types, and units belong to the data model and are
    the same in every encoding.
 
-   This document defines two encodings of the data model:
+   This document defines one encoding of the data model:
 
    JSON:  The JSON [JSON] encoding, identified by the media type
-      application/moq-analytics+json.
+      application/moq-analytics+json.  It uses the field and member
+      names of the data model as map keys and matches the encoding of
+      the MSF catalog.
 
-   CBOR:  The CBOR [CBOR] encoding, identified by the media type
-      application/moq-analytics+cbor.
+   Reporters and collectors MUST implement the JSON encoding, so that
+   any reporter can deliver reports to any collector, and it is the one
+   an operator is most likely to have tooling for.  Report frequency and
+   report size are deployment-specific, and a binary encoding may be
+   preferable where reports are frequent or share capacity with media.
+   This document therefore treats the data model as independent of
+   encoding and reserves the means to add one: an additional encoding is
+   identified by its own media type, represents the same data model, and
+   is used only when a catalog (Section 6.6) or local configuration
+   (Section 6.7) selects it.
 
-   Both encodings use the field and member names of the data model as
-   map keys.  JSON is easy to inspect and matches the encoding of the
-   MSF catalog.  CBOR is more compact and is RECOMMENDED for analytics
-   tracks that report frequently or that share capacity with media.
-   Reporters and collectors MUST support both encodings, so that any
-   reporter can deliver reports to any collector.
-
-   The data model is limited to values that both encodings can
-   represent: maps with text keys, arrays, text strings, numbers,
-   booleans, and null.  A CBOR encoder MUST NOT use byte strings, tags,
-   simple values other than false, true, and null, or non-finite
-   floating-point values.
-
-   Other specifications MAY define additional encodings, such as one
-   using Protocol Buffers [PROTOBUF].  An additional encoding:
+   An additional encoding:
 
    *  MUST be identified by its own media type;
 
    *  MUST be able to represent every Metric Report that conforms to the
       CDDL in Appendix A, such that converting a report to the encoding
-      and then to JSON or CBOR yields the same metric sets, members, and
-      values;
+      and then to JSON yields the same metric sets, members, and values;
 
    *  MUST carry extension members and extension metric set types
       (Section 4.12) in a form that a receiver can skip, and that a
-      collector can convert to JSON or CBOR, without knowing the
-      definition of the extension; and
+      collector can convert to JSON without knowing the definition of
+      the extension; and
 
    *  MAY identify metric set types and members by the numeric
       identifiers of the registry described in Section 12 rather than by
       name.
 
-   A reporter uses an additional encoding only when a catalog
-   (Section 6.6) or its configuration (Section 6.7) selects that
-   encoding.  Because every encoding represents the same data model, a
-   relay or collector can convert reports from one encoding to another
-   without loss.  This separation of data model and encoding follows
-   qlog [QLOG], whose CDDL schemas are independent of serialization
-   format, and YANG-CBOR [RFC9254], which can identify the nodes of a
-   YANG data model by numeric identifiers instead of names.
+   The data model is limited to values that JSON and a binary encoding
+   can both represent: maps with text keys, arrays, text strings,
+   numbers, booleans, and null.  An encoder for an additional encoding
+   MUST NOT emit byte strings, tags, simple values other than false,
+   true, and null, or non-finite floating-point values, so that a report
+   converts between encodings without loss.
 
-   The compact encoding defined in this document is CBOR, rather than a
-   schema-dependent format such as Protocol Buffers, because CBOR is
-   self-describing.  A receiver can decode, log, forward, and convert
-   members that it does not understand, including extension members,
-   without a schema.  A schema-dependent format can skip unknown fields,
-   but cannot interpret them without the schema that defines them.
+   A binary encoding should be self-describing, as CBOR [CBOR] is,
+   rather than dependent on a schema such as Protocol Buffers
+   [PROTOBUF].  A receiver can decode, log, forward, and convert members
+   that it does not understand, including extension members, without a
+   schema.  A schema-dependent format can skip unknown fields, but
+   cannot interpret them without the schema that defines them.  Because
+   every encoding represents the same data model, a relay or collector
+   can convert reports from one encoding to another without loss.  This
+   separation of data model and encoding follows qlog [QLOG], whose CDDL
+   schemas are independent of serialization format, and YANG-CBOR
+   [RFC9254], which can identify the nodes of a YANG data model by
+   numeric identifiers instead of names.
 
 5.2.  Example
 
@@ -1085,7 +1090,7 @@ Table of Contents
        "packaging": "moqanalytics",
        "isLive": true,
        "role": "metrics",
-       "mimeType": "application/moq-analytics+cbor",
+       "mimeType": "application/moq-analytics+json",
        "connectionUri": "moqt://collector.example.com:4443",
        "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...",
        "metricSets": ["transport", "inbound-track", "playback"],
@@ -1332,6 +1337,10 @@ Table of Contents
    detail is not needed, and SHOULD document retention policies for
    subscriber metrics.
 
+   A userId (Section 5) links a user's reports across sessions.  A
+   reporter MUST NOT include one unless its application or configuration
+   supplies it, and collectors SHOULD treat it as personal data.
+
    The correlation ID links a subscriber's reports to a relay's records
    of the same session.  It is generated per session (Section 7.1) so
    that it does not link a subscriber's sessions to one another.
@@ -1353,8 +1362,7 @@ Table of Contents
 
    A future revision is expected to request:
 
-   *  registration of the media types application/moq-analytics+json and
-      application/moq-analytics+cbor;
+   *  registration of the media type application/moq-analytics+json;
 
    *  registration of the MSF packaging value moqanalytics, if MSF
       establishes a registry for packaging values; and
@@ -1373,11 +1381,6 @@ Use of Generative AI
 References
 
 Normative References
-
-   [CBOR]     Bormann, C. and P. Hoffman, "Concise Binary Object
-              Representation (CBOR)", STD 94, RFC 8949,
-              DOI 10.17487/RFC8949, December 2020,
-              <https://www.rfc-editor.org/rfc/rfc8949>.
 
    [CDDL]     Birkholz, H., Vigano, C., and C. Bormann, "Concise Data
               Definition Language (CDDL): A Notational Convention to
@@ -1415,6 +1418,11 @@ Normative References
               May 2021, <https://www.rfc-editor.org/rfc/rfc9002>.
 
 Informative References
+
+   [CBOR]     Bormann, C. and P. Hoffman, "Concise Binary Object
+              Representation (CBOR)", STD 94, RFC 8949,
+              DOI 10.17487/RFC8949, December 2020,
+              <https://www.rfc-editor.org/rfc/rfc8949>.
 
    [CMCD]     Consumer Technology Association, "Web Application Video
               Ecosystem - Common Media Client Data", CTA 5004,
@@ -1499,8 +1507,8 @@ Informative References
 Appendix A.  CDDL
 
    The following CDDL [CDDL] specifies the Metric Report data model.  It
-   applies directly to the JSON and CBOR encodings; other encodings
-   represent it as described in Section 5.1.
+   applies directly to the JSON encoding; other encodings represent it
+   as described in Section 5.1.
 
    metric-report = {
      version: tstr,
@@ -1514,6 +1522,7 @@ Appendix A.  CDDL
    reporter = {
      id: tstr,
      role: "publisher" / "subscriber" / "relay",
+     ? userId: tstr,
      * ext-key => any,
    }
 
@@ -1753,19 +1762,14 @@ Appendix B.  Open Issues
    1.   Which metric sets and members belong in a base set that all
         reporters are expected to support?
 
-   2.   Should the CBOR encoding use the numeric identifiers of the
-        registry as map keys, which reduces size but makes its keys
-        differ from the JSON names, or should integer keys be left to an
-        additional encoding?
+   2.   Should a future binary encoding use the numeric identifiers of
+        the registry as map keys, which reduces size but makes its keys
+        differ from the JSON names, or should it keep the JSON names?
 
-   3.   Is support for both JSON and CBOR a reasonable requirement for
-        constrained reporters, or should one encoding be mandatory for
-        reporters and both mandatory only for collectors?
-
-   4.   Should histograms and counters support delta temporality in
+   3.   Should histograms and counters support delta temporality in
         addition to cumulative temporality?
 
-   5.   MSF lists packaging values in a table without a registry, and
+   4.   MSF lists packaging values in a table without a registry, and
         its moqmetrics value refers to [MOQMETRICS].  This document
         keeps the distinct moqanalytics packaging value, because
         analytics delivery is optional and can be enabled independently
@@ -1774,24 +1778,24 @@ Appendix B.  Open Issues
         document registers moqanalytics, or should MSF generalize its
         table to admit values defined by other documents?
 
-   6.   Should a catalog be able to request, or forbid, aggregation of
+   5.   Should a catalog be able to request, or forbid, aggregation of
         its analytics at relays?
 
-   7.   How should track namespaces, which are tuples of byte strings in
+   6.   How should track namespaces, which are tuples of byte strings in
         [MOQT], be represented when they are not valid text?
 
-   8.   Which members of the feedback reports in [MOQFEEDBACK] should be
+   7.   Which members of the feedback reports in [MOQFEEDBACK] should be
         aligned with members defined here?
 
-   9.   What clock synchronization should be assumed for latency and
+   8.   What clock synchronization should be assumed for latency and
         liveLatency?
 
-   10.  Should an aggregator also report a distribution for gauges that
+   9.   Should an aggregator also report a distribution for gauges that
         it samples repeatedly, such as bufferLevel or availableBitrate,
         or is a merged gauge sufficient for a collector that also
         receives the unaggregated sets?
 
-   11.  Should a server also be able to send a correlation ID, for
+   10.  Should a server also be able to send a correlation ID, for
         example so that the edge relay assigns it?
 
 Acknowledgments
