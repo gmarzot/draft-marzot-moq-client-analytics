@@ -39,6 +39,8 @@ normative:
   MSF: I-D.ietf-moq-msf
   JSON: RFC8259
   CDDL: RFC8610
+  RFC3550:
+  RFC7493:
   RFC9002:
   ISO3166:
     title: "Codes for the representation of names of countries and their subdivisions"
@@ -50,6 +52,7 @@ normative:
     date: false
 
 informative:
+  LOC: I-D.ietf-moq-loc
   CMSF: I-D.ietf-moq-cmsf
   MOQFEEDBACK: I-D.liu-moq-feedback
   MOQMETRICS: I-D.jennings-moq-metrics
@@ -285,10 +288,11 @@ Counter:
   are unsigned integers. Cumulative times are numbers in seconds.
 
 Counter map:
-: A cumulative count per key. Keys are unsigned integers or text strings and
-  each appears at most once. Counts are cumulative over the lifetime of the
-  metric set, and a key is present only if its count is non-zero. A counter
-  map is reset only with the `id` of its metric set.
+: A cumulative count per key, as an array of pairs of a key and its count. Keys are
+  unsigned integers or text strings. Each key MUST appear at most once, and the
+  pairs MUST be in ascending order of their keys, with text strings ordered by their
+  UTF-8 bytes. A key is present only if its count is non-zero. The counts are
+  cumulative over the lifetime of the metric set.
 
 Gauge:
 : A value sampled at the metric set's timestamp that may increase or decrease.
@@ -307,24 +311,28 @@ A gauge is aggregated ({{aggregation}}) by one of the rules `sum`, `mean`, `min`
 another.
 
 Durations are expressed in seconds, bitrates in bits per second, and sizes in
-bytes. Timestamps are expressed in milliseconds since the Unix epoch,
-consistent with the MSF catalog.
+bytes. Timestamps are integers in milliseconds since the Unix epoch, consistent
+with the MSF catalog.
 
 ## Optionality {#optionality}
 
-Every member of a metric set other than `type`, `id`, and `timestamp` is
-OPTIONAL. A reporter MUST omit a member that it cannot measure or derive as
-defined, rather than reporting zero or a placeholder value. A collector MUST
-interpret an absent member as "not reported", not as zero.
+Every member of a metric set is OPTIONAL, other than `type`, `id`, `timestamp`,
+and the members that this document defines as required. A reporter MUST omit a
+member that it cannot measure or derive as defined, rather than reporting zero or
+a placeholder value. A collector MUST interpret an absent member as "not
+reported", not as zero, unless the definition of the member gives its absence a
+meaning.
 
 ## Lifetime and Resets
 
-A metric set describes an entity, such as a transport or a track, for as long
-as that entity exists at the reporter. Counters and histograms accumulate from
-the time the reporter first creates the metric set. The `id` of a metric set
-MUST remain stable for its lifetime, and a reporter MUST use a new `id` whenever
-the counters of a metric set are reset, for example after a process restart. A
-collector can therefore treat a change of `id` as a counter reset.
+A metric set describes an entity, such as a transport or a track, for as long as
+that entity exists at the reporter. Counters and histograms accumulate from the
+time the reporter first creates the metric set. The `id` of a metric set MUST
+remain stable for its lifetime, and a reporter MUST use a new `id` whenever the
+counters of a metric set are reset. A reporter that restarts satisfies this by
+using a new reporter `id`, in which metric set identifiers can be used again
+({{reporter-id}}). A collector can therefore treat a change of `id` as a counter
+reset.
 
 ## Identifiers and Cardinality {#cardinality}
 
@@ -369,13 +377,18 @@ Each metric set has the following members:
   milliseconds since the Unix epoch.
 
 `sources`:
-: Attribute. Present only in an aggregated metric set ({{aggregation}}), where
-  it gives the number of metric sets that were aggregated.
+: Attribute. Present only in an aggregated metric set, where it gives the number of
+  its sources ({{aggregation}}). An absent member means that the set is not
+  aggregated.
 
 `observer`:
 : Attribute. `self`, or `peer` for a metric set that the reporter received from the
   other endpoint of a session and passes on ({{passing-on}}). An absent member means
   `self`.
+
+`ended`:
+: Attribute, boolean. `true` in the last report of a metric set whose entity no longer
+  exists at the reporter. An absent member means `false`.
 
 The following metric set types are defined. {{RELAY-ANALYTICS}} defines further
 types, with which a relay describes itself.
@@ -408,7 +421,8 @@ both kinds, and its role in the session is in its `session` set.
 : Attribute. The `id` of the `transport` set for this session.
 
 `version`:
-: Attribute. The negotiated MoQT version.
+: Attribute. The negotiated MoQT version, as the protocol identifier that the
+  endpoints negotiated ({{MOQT}}), for example `moqt-18`.
 
 `binding`:
 : Attribute. `quic` or `webtransport`.
@@ -433,42 +447,40 @@ both kinds, and its role in the session is in its `session` set.
 
 ## requests
 
-A `requests` set summarizes requests of one kind on one session, or across the
-reporter when `sessionId` is absent.
+A `requests` set summarizes the requests of one kind in one direction, on one
+session or, when `sessionId` is absent, across all sessions of the reporter.
 
 `kind`:
 : Attribute, required. One of `subscribe`, `fetch`, `publish`,
   `publish-namespace`, `subscribe-namespace`, `track-status`, or a request kind
   defined by an extension to {{MOQT}}.
 
+`direction`:
+: Attribute, required. `outgoing` for requests that the reporter sends, or `incoming`
+  for requests that it receives.
+
 `sessionId`:
 : Attribute. The `id` of the `session` set.
 
-`sent`:
-: Counter. Requests sent.
-
-`received`:
-: Counter. Requests received.
+`count`:
+: Counter. Requests sent or received, including those not yet answered.
 
 `succeeded`:
-: Counter. Requests that completed successfully.
+: Counter. Requests answered with a response other than an error.
 
 `failed`:
-: Counter. Requests that ended in an error.
+: Counter. Requests answered with an error.
 
 `active`:
-: Gauge. Requests currently in progress. Aggregated with `sum`.
+: Gauge. Requests not yet answered. Aggregated with `sum`.
 
 `responseTime`:
-: Histogram, seconds. Time from sending a request to receiving its response.
+: Histogram, seconds. Time from sending a request to receiving its response, or from
+  receiving a request to sending its response.
 
 `errorCodes`:
-: Counter map, keyed by error code. Each entry gives a MoQ REQUEST_ERROR code
-  and the cumulative number of failed requests that ended with that code. A
-  code MUST NOT appear more than once, and entries MUST be ordered by
-  ascending code. A code is present only if at least one request failed with
-  it. The sum of the counts SHOULD equal `failed` when both members are
-  present.
+: Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
+  The sum of the counts SHOULD equal `failed` when both members are present.
 
 ## transport
 
@@ -541,7 +553,8 @@ Byte counts in track sets count object payload bytes.
 : Attribute. The `id` of the `session` set.
 
 `deliveryMode`:
-: Attribute. `subgroup`, `datagram`, or `mixed`.
+: Attribute. `subgroup`, `datagram`, or `mixed` when objects were sent both ways during
+  the lifetime of the set.
 
 `priority`:
 : Attribute, 0 to 255. The publisher priority of the objects in this set, where
@@ -590,10 +603,11 @@ subscriber on one session: the reporter receives its objects.
 : As for `outbound-track`.
 
 `objectsReceived`:
-: Counter. Objects received.
+: Counter. Distinct objects received. An object received again is counted only in
+  `duplicates`.
 
 `bytesReceived`:
-: Counter, bytes. Object payload bytes received.
+: Counter, bytes. Object payload bytes of the objects counted in `objectsReceived`.
 
 `groupsReceived`:
 : Counter. Groups for which at least one object was received.
@@ -602,14 +616,18 @@ subscriber on one session: the reporter receives its objects.
 : Counter. Groups received in full, as determined by the end of each group.
 
 `objectsLost`:
-: Counter. Objects determined not to have been received. A reporter MUST NOT
-  count an object as lost only because it has not yet arrived.
+: Counter. Objects that the reporter expected and stopped waiting for without having
+  received them completely. A reporter expects an object when the media packaging, an
+  incomplete or reset subgroup stream, or a request to repair the track shows that it
+  exists. A reporter MUST NOT count an object as lost only because it has not yet
+  arrived, or only because its Object ID is skipped: Object IDs need not be
+  consecutive ({{MOQT}}).
 
 `objectsLate`:
-: Counter. Objects received after an application-defined deadline.
+: Counter. Objects received after the reporter counted them in `objectsLost`.
 
 `duplicates`:
-: Counter. Objects received more than once.
+: Counter. Times that an object was received again after its first receipt.
 
 `streamsReset`:
 : Counter. Streams for this track reset by the sender.
@@ -622,8 +640,10 @@ subscriber on one session: the reporter receives its objects.
 : Histogram, seconds. Time between consecutive received objects.
 
 `latency`:
-: Histogram, seconds. Time from object creation to receipt. This member
-  requires a creation timestamp and a clock synchronized with the sender.
+: Histogram, seconds. Time from the capture of an object's media to the receipt of
+  the object. The capture time is the one that the media packaging carries, such as
+  the capture timestamp of {{LOC}}. This member requires a clock synchronized with
+  that of the publisher.
 
 `groupDuration`:
 : Histogram, seconds. Time from the first to the last object received in a
@@ -644,7 +664,7 @@ subscriber on one session: the reporter receives its objects.
 : Attribute. One of `pending`, `active`, `done`, or `error`.
 
 `forward`:
-: Attribute. The forward state of the subscription.
+: Attribute, boolean. Whether the Forward State of the subscription is 1.
 
 `priority`:
 : Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
@@ -737,9 +757,10 @@ member shares a name with a member of the WebRTC `inbound-rtp` statistics
 : Histogram, seconds. Time between the presentation of consecutive frames.
 
 `jitter`:
-: Gauge, seconds. Variation in media arrival time, as defined by the media
-  pipeline. This is distinct from the `interarrival` histogram of the
-  `inbound-track` set.
+: Gauge, seconds. Variation in the arrival time of frames relative to their capture
+  time, computed as the interarrival jitter of {{RFC3550, Section 6.4.1}} with one
+  frame in place of each packet. This is distinct from the `interarrival` histogram of
+  the `inbound-track` set.
 
 `width`, `height`:
 : Gauge, pixels. The decoded frame dimensions. Aggregated with `max`.
@@ -772,8 +793,9 @@ Only a subscriber that plays the media reports it.
 : Gauge, seconds. The latency that the subscriber attempts to maintain.
 
 `liveLatency`:
-: Gauge, seconds. Time between the creation of the media being rendered and its
-  rendering. This member requires a clock synchronized with the publisher.
+: Gauge, seconds. Time from the capture of the media being rendered to its rendering.
+  The capture time is defined as for `latency` of the `inbound-track` set. This member
+  requires a clock synchronized with that of the publisher.
 
 `deadline`:
 : Gauge, seconds. Time remaining until the next object must be available to
@@ -837,12 +859,15 @@ A histogram member is a map with the following fields:
 * `count`: the number of observations;
 * `sum`: the sum of the observations;
 * `min` and `max`: OPTIONAL minimum and maximum observations;
-* `bounds`: an OPTIONAL list of ascending bucket upper bounds; and
+* `bounds`: an OPTIONAL list of one or more bucket upper bounds, in ascending order;
+  and
 * `counts`: the number of observations in each bucket, with one more entry than
-  `bounds`. The last entry counts observations greater than the last bound.
+  `bounds`. It is present if and only if `bounds` is present.
 
-This is the explicit bucket histogram of {{OTEL}}. The reporter chooses the bucket
-bounds.
+An observation is counted in the first bucket whose upper bound is greater than or
+equal to it, and in the last bucket when it is greater than every bound. This is
+the explicit bucket histogram of {{OTEL}}. The reporter chooses the bounds, and
+MUST NOT change them during the lifetime of the metric set.
 
 ## Extensions {#extensions}
 
@@ -865,33 +890,59 @@ fields:
   a report with a version that it does not support.
 
 `reporter`:
-: A map containing the reporter `id`. A relay ({{MOQT}}) also includes `relay`
-  with the value `true`. The reporter's role in each session, and whether it
-  publishes or subscribes to each track, are given by its metric sets ({{sets}}).
-  The map MAY also contain a `userId`, an opaque identifier
-  of the user that the application supplies, for example from the accounts of
-  its service. How a `userId` is assigned and how long it persists are outside
-  the scope of this document. It MAY also contain the `client` and `location`
-  maps described in {{client}}.
+: A map containing the reporter `id` ({{reporter-id}}). A relay ({{MOQT}}) also includes
+  `relay` with the value `true`. The reporter's role in each session, and whether it
+  publishes or subscribes to each track, are given by its metric sets ({{sets}}). The
+  map MAY also contain a `userId`, an opaque identifier of the user that the
+  application supplies, for example from the accounts of its service. How a `userId`
+  is assigned and how long it persists are outside the scope of this document. The map
+  MAY also contain the `client` and `location` maps described in {{client}}.
 
 `generatedAt`:
 : The time the report was generated, in milliseconds since the Unix epoch.
 
 `sequence`:
-: OPTIONAL. A number that increases by one with each report from the reporter,
-  allowing a collector to detect missing reports.
+: OPTIONAL. An integer that is 0 in the first report on an analytics track and
+  increases by one with each report on that track, so that a collector can detect
+  missing reports.
 
 `sets`:
 : A list of metric sets.
 
-A reporter SHOULD include in each report every metric set that has changed since
-the previous report. Because counters are cumulative, a lost report reduces the
-time resolution of the data but does not lose counts.
+Because counters are cumulative, a lost report reduces the time resolution of the
+data but does not lose counts.
 
 A subscriber that plays several tracks together, such as audio and video, is one
 reporter. Its reports carry the `inbound-track` and `inbound-media` sets of all of
 these tracks, and a `playback` set whose `trackIds` names the tracks being played.
 Its reporter `id` does not change when it switches from one track to another.
+
+## Reporter Identifier {#reporter-id}
+
+The reporter `id` is a text string of 1 to 64 characters from the set `A` to `Z`,
+`a` to `z`, `0` to `9`, `-`, `_`, and `.`, so that it can be used as a Track
+Namespace Field ({{analytics-namespace}}).
+
+Reporter identifiers MUST be unique among the reporters whose reports a collector
+can receive. An endpoint that is not configured with an `id` MUST generate one
+with at least 64 bits from a cryptographically secure random generator, for
+example as 16 hexadecimal digits. A reporter MUST use the same `id` in all reports
+on an analytics track, and MUST use a new one when it restarts and reuses metric
+set identifiers.
+
+## Complete Reports {#complete}
+
+A collector can begin to receive an analytics track at any time, and needs metric
+sets that seldom change, such as `session`. A reporter MUST therefore include
+every current metric set in the first group of the track, and after that in at
+least one group every 30 seconds, or in every group when its reporting interval is
+longer. In other groups, a reporter MAY omit a metric set in which no member other
+than `timestamp` has changed since it was last reported.
+
+When the entity that a metric set describes ceases to exist, the reporter SHOULD
+report the set once more with its final values and `ended` set to `true`. It MUST
+NOT report the set after that. A collector MUST NOT conclude from the absence of a
+metric set in a report that its entity has ceased to exist.
 
 ## Client and Location {#client}
 
@@ -923,7 +974,8 @@ This document defines one encoding of the data model:
 JSON:
 : The JSON {{JSON}} encoding, identified by the media type
   `application/moq-analytics+json`. It uses the field and member names of the
-  data model as map keys and matches the encoding of the MSF catalog.
+  data model as map keys and matches the encoding of the MSF catalog. Integers MUST be
+  within the range that I-JSON {{RFC7493}} represents exactly.
 
 Reporters and collectors MUST implement the JSON encoding. An additional encoding
 is used only when a catalog ({{catalog}}) or local configuration ({{configured}})
@@ -1081,13 +1133,39 @@ another collection point, identified by a catalog `connectionURI` or by
 configuration. The mechanisms in this document apply in the same way at that
 collection point.
 
-## Relay Aggregation {#aggregation}
+## Aggregation {#aggregation}
 
-A relay that is a collection point can aggregate metric sets of the same type from
-several reporters, for example all `playback` sets for one track, into a single
-metric set that it reports under its own reporter `id`. {{RELAY-ANALYTICS}} defines
-how each value type is aggregated, and when a relay may do so. Each gauge is
-aggregated by the rule that its definition states ({{types}}).
+An aggregator, which is a collector or a relay that is a collection point, can
+aggregate metric sets of the same type from several reporters, for example all
+`playback` sets for one track, into a single metric set that it reports under its
+own reporter `id`. In an aggregated metric set:
+
+* the `sources` member MUST give the number of metric sets from which the gauges are
+  aggregated, where a set that is itself aggregated counts as its own `sources`;
+* each counter and counter map, and the `count`, `sum`, and `counts` of each
+  histogram, accumulate the increases of the corresponding values in the sources. The
+  first value received from a source is an increase from zero. A source that ends, or
+  that is replaced by one with a new `id`, does not reduce them;
+* a histogram omits `bounds` and `counts` when its sources use different bounds. Its
+  `min` is the least and its `max` the greatest of the corresponding values, and each
+  is omitted when a source does not report it;
+* each gauge is aggregated by its rule ({{types}}), and is omitted when that rule is
+  `none` or when any source does not report it. A `mean` is weighted by the
+  `sources` of each set, which is 1 for a set that is not itself aggregated;
+* an attribute is included only if it has the same value in every source; and
+* members that identify a session, a peer, or another metric set (`sessionId`,
+  `transportId`, `trackId`, `trackIds`, `sessionUid`, `peerReporterId`, `requestId`,
+  and `sourceId`) are omitted.
+
+The `timestamp` of an aggregated metric set is the time at which the aggregation
+was performed. Gauges whose `timestamp` values differ by more than the reporting
+interval in effect SHOULD NOT be aggregated. Metric sets with the `observer`
+`peer` MUST NOT be aggregated with metric sets that their reporter measured
+itself.
+
+An aggregator MUST NOT aggregate metric sets from reporters whose reports it is
+not permitted to read. An aggregated metric set is a claim of the aggregator, and
+MUST NOT be presented as the observation of any single reporter.
 
 ## Redirecting Analytics {#redirection}
 
@@ -1125,21 +1203,23 @@ When `connectionURI` is absent, MSF specifies that the subscriber reuses the
 session on which it received the catalog, which results in reverse-path delivery
 ({{reverse-path}}).
 
-Analytics are opt-in and are never enabled by default. A subscriber MUST NOT
-publish an analytics track unless its configuration enables reporting, and a
-catalog that declares such a track does not by itself enable it. Whether a
-subscriber reports analytics, and which metric sets it reports, are local
-configuration ({{configured}}) and are not negotiated in the catalog.
+Analytics are opt-in. A subscriber MUST NOT publish an analytics track unless its
+configuration enables reporting ({{configured}}); a catalog that declares such a
+track does not by itself enable it. The configuration also determines which metric
+sets the subscriber may report.
 
 This document defines two additional track object fields:
 
 `metricSets`:
-: An array of metric set types the subscriber is asked to report. A subscriber
-  SHOULD report the requested sets that it can measure, and SHOULD NOT report
-  other sets.
+: OPTIONAL. An array of one or more metric set types that the subscriber is asked to
+  report. A subscriber SHOULD report those of the requested sets that it can measure
+  and that its configuration permits, and SHOULD NOT report other sets. When the field
+  is absent, the configuration of the subscriber determines the sets.
 
 `reportInterval`:
-: The requested time between reports, in integer milliseconds.
+: OPTIONAL. The requested time between reports, in integer milliseconds. The default is
+  2000. A subscriber treats a value below 500 as 500. It SHOULD use the resulting
+  interval, MAY use a longer one, and MUST NOT use a shorter one.
 
 The `namespace` and `name` fields give the analytics track
 ({{analytics-namespace}}).
@@ -1281,9 +1361,9 @@ collector without a connection to the peer receives both views of the session. A
 reporter that does so:
 
 * sets the `observer` member of each such metric set to `peer`;
-* replaces its `id`, and the identifiers in it that refer to other metric sets, so
-  that they are unique and consistent among its own; and
-* leaves its other members, including `timestamp`, unchanged.
+* replaces its `id`, and the members in it that refer to other metric sets, such as
+  `sessionId` and `trackId`, so that they are unique and consistent among its own; and
+* leaves its other members, including `timestamp` and `sessionUid`, unchanged.
 
 The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports SHOULD prefer them.
@@ -1327,8 +1407,9 @@ joining the following with underscores:
 4. for counters, the suffix `total`.
 
 For example, `objectsLost` in an `inbound-track` set is exported as
-`moq_inbound_track_objects_lost_total`. A counter map maps to one series per
-key, with the key exported as a label named after the key field, for example
+`moq_inbound_track_objects_lost_total`. A counter map maps to one series per key,
+with the key exported as a label: `code` for `errorCodes`, and `priority` for
+`objectsSentByPriority` and `objectsDroppedByPriority`, for example
 `moq_requests_error_codes_total{code="1"}`. Histograms map to explicit bucket
 histograms. Identifying attributes such as `kind` or `trackName` MAY be exported
 as labels, subject to the guidance in {{cardinality}}.
@@ -1423,16 +1504,19 @@ suggested bitrate is a recommendation rather than a measurement and has no
 corresponding member.
 
 
-# Security Considerations
+# Security Considerations {#security}
 
 Metric Reports can influence operational decisions such as rate adaptation,
 relay selection, and capacity planning, and are therefore targets for
 spoofing, injection, and replay.
 
-A Metric Report MUST NOT be assumed to be accurate merely because it arrived
-over an authenticated MoQT session. A subscriber can report incorrect playback
-state, and a relay can report incorrect operational state. Collectors SHOULD
-treat reports as claims made by the named reporter.
+A Metric Report MUST NOT be assumed to be accurate merely because it arrived over
+an authenticated MoQT session. A subscriber can report incorrect playback state,
+and a relay can report incorrect operational state. Collectors SHOULD treat
+reports as claims made by the named reporter. The reporter `id` and the `relay`
+member are themselves asserted by the reporter. A collector SHOULD associate them
+with the authenticated session or token with which the reports were published, and
+SHOULD reject reports that use the `id` of another reporter.
 
 A catalog that includes a `connectionURI` directs subscribers to connect to
 another endpoint. A subscriber MUST NOT follow a `connectionURI` from a catalog
@@ -1458,7 +1542,7 @@ MoQT session, as {{MOQT}} specifies. Redirection could otherwise be used to
 divert reports to an unintended collector.
 
 
-# Privacy Considerations
+# Privacy Considerations {#privacy}
 
 Metrics can reveal track names, viewing behavior, network characteristics,
 device capabilities, and topology, and can be used to identify or track users.
@@ -1502,11 +1586,61 @@ Options" registry established by {{MOQT}}:
 | TBD (even value) | SESSION_UID | {{session-uid}} |
 {: title="Setup Option Registration"}
 
-Until a value is assigned, experimental implementations use 0xA11C1C.
+RFC Editor: please remove this paragraph before publication. Until a value is
+assigned, experimental implementations use 0xA11C1C.
+
+This document requests that IANA register the following media type {{!RFC6838}}:
+
+Type name:
+: application
+
+Subtype name:
+: moq-analytics+json
+
+Required parameters:
+: N/A
+
+Optional parameters:
+: N/A
+
+Encoding considerations:
+: The same as for `application/json` ({{JSON}}).
+
+Security considerations:
+: See {{security}} and {{privacy}} of this document.
+
+Interoperability considerations:
+: See {{encodings}} of this document.
+
+Published specification:
+: This document
+
+Applications that use this media type:
+: Publishers, subscribers, relays, and collectors of MoQT analytics
+
+Fragment identifier considerations:
+: The same as for `application/json` ({{JSON}}).
+
+Additional information:
+: N/A
+
+Person and email address to contact for further information:
+: See the Authors' Addresses section of this document.
+
+Intended usage:
+: COMMON
+
+Restrictions on usage:
+: N/A
+
+Author:
+: See the Authors' Addresses section of this document.
+
+Change controller:
+: IETF
 
 A future revision is expected to request:
 
-* registration of the media type `application/moq-analytics+json`;
 * registration of the MSF packaging value `moqanalytics`, if MSF establishes a
   registry for packaging values; and
 * a registry of metric set types and members, recording for each its name, a
@@ -1541,7 +1675,7 @@ metric-report = {
 }
 
 reporter = {
-  id: tstr,
+  id: tstr .regexp "[A-Za-z0-9._-]{1,64}",
   ? relay: true,
   ? userId: tstr,
   ? client: client,
@@ -1571,7 +1705,7 @@ reporter-location = {
 ext-key = tstr .regexp ext-re
 ext-re = "[a-z0-9-]+([.][a-z0-9-]+)+[.][A-Za-z][A-Za-z0-9-]*"
 
-timestamp = number   ; milliseconds since the Unix epoch
+timestamp = uint     ; milliseconds since the Unix epoch
 seconds = number     ; duration or cumulative time
 counter = uint       ; cumulative over the lifetime of the set
 bps = number         ; bits per second
@@ -1581,8 +1715,10 @@ histogram = {
   sum: number,
   ? min: number,
   ? max: number,
-  ? bounds: [* number],  ; ascending upper bounds
-  ? counts: [* uint],    ; one more entry than bounds
+  ? (
+    bounds: [+ number],  ; ascending upper bounds
+    counts: [+ uint],    ; one more entry than bounds
+  )
 }
 
 location = {
@@ -1596,7 +1732,11 @@ set-common<T> = (
   timestamp: timestamp,
   ? sources: uint,   ; aggregated sets only
   ? observer: "self" / "peer",
+  ? ended: bool,
 )
+
+; Pairs in ascending order of key
+counter-map<K> = [* [key: K, count: counter]]
 
 track-ref = (
   ? namespace: [* tstr],
@@ -1630,14 +1770,14 @@ requests-set = {
   set-common<"requests">,
   kind: "subscribe" / "fetch" / "publish" / "publish-namespace" /
         "subscribe-namespace" / "track-status" / tstr,
+  direction: "outgoing" / "incoming",
   ? sessionId: tstr,
-  ? sent: counter,
-  ? received: counter,
+  ? count: counter,
   ? succeeded: counter,
   ? failed: counter,
   ? active: uint,
   ? responseTime: histogram,
-  ? errorCodes: [* [code: uint, count: counter]],
+  ? errorCodes: counter-map<uint>,
   * ext-key => any,
 }
 
@@ -1668,20 +1808,20 @@ transport-set = {
 
 delivery-mode = "subgroup" / "datagram" / "mixed"
 
-priority-count = [priority: uint .le 255, count: counter]
+priority = uint .le 255
 
 outbound-track-set = {
   set-common<"outbound-track">,
   track-ref,
   ? sessionId: tstr,
   ? deliveryMode: delivery-mode,
-  ? priority: uint .le 255,
+  ? priority: priority,
   ? objectsSent: counter,
-  ? objectsSentByPriority: [* priority-count],
+  ? objectsSentByPriority: counter-map<priority>,
   ? bytesSent: counter,
   ? groupsSent: counter,
   ? objectsDropped: counter,
-  ? objectsDroppedByPriority: [* priority-count],
+  ? objectsDroppedByPriority: counter-map<priority>,
   ? streamsReset: counter,
   ? subscriptions: uint,
   ? largestLocation: location,
@@ -1716,7 +1856,7 @@ subscription-set = {
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
   ? forward: bool,
-  ? priority: uint .le 255,
+  ? priority: priority,
   ? groupOrder: "ascending" / "descending",
   ? responseTime: histogram,
   ? repairRequests: counter,
@@ -1800,6 +1940,16 @@ extension-set = {
 }
 ~~~
 {: title="Metric Report CDDL"}
+
+The following group adds the fields of {{catalog}} to an MSF track object:
+
+~~~ cddl
+analytics-track-fields = (
+  ? metricSets: [+ tstr],
+  ? reportInterval: uint,   ; milliseconds
+)
+~~~
+{: title="Catalog Fields CDDL"}
 
 # Open Issues
 {:removeinrfc="true"}
