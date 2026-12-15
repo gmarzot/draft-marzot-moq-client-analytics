@@ -1835,4 +1835,5 @@ The following questions are open for discussion:
 # Acknowledgments
 {:numbered="false"}
 
-TODO acknowledge.
+This document has benefited from the work of Altanai Bisht, the OpenMOQ team, and the
+participants in the MOQ working group.
