@@ -50,16 +50,12 @@ normative:
     date: false
 
 informative:
-  LOC: I-D.ietf-moq-loc
   CMSF: I-D.ietf-moq-cmsf
   MOQFEEDBACK: I-D.liu-moq-feedback
   MOQMETRICS: I-D.jennings-moq-metrics
   MOQ-QLOG: I-D.pardue-moq-qlog-moq-events
   SECURE-OBJECTS: I-D.ietf-moq-secure-objects
-  QLOG: I-D.ietf-quic-qlog-main-schema
-  CBOR: RFC8949
   RFC9000:
-  RFC9254:
   WEBRTC-STATS:
     title: "Identifiers for WebRTC's Statistics API"
     target: https://www.w3.org/TR/webrtc-stats/
@@ -107,34 +103,30 @@ informative:
     author:
       org: W3C
     date: false
-  PROTOBUF:
-    title: "Protocol Buffers"
-    target: https://protobuf.dev/
+  COMPUTE-PRESSURE:
+    title: "Compute Pressure Level 1"
+    target: https://www.w3.org/TR/compute-pressure/
     author:
-      org: Google
+      org: W3C
+    date: false
+  LONGTASKS:
+    title: "Long Tasks API"
+    target: https://www.w3.org/TR/longtasks-1/
+    author:
+      org: W3C
     date: false
 
 --- abstract
 
-Media over QUIC Transport (MoQT) deployments need metrics that can be
-interpreted consistently across publishers, subscribers, relays, and
-collectors, and a way to deliver those metrics without a separate monitoring
-transport.
-
-This document defines a set of MoQT metric sets, modeled on WebRTC statistics:
-typed groups of optional, camelCase members describing sessions, transports,
-tracks, subscriptions, media pipelines, playback, and relays. It defines a
-Metric Report that carries metric sets, specified in CDDL as a data model that
-is independent of encoding, with JSON as its defined encoding and a mechanism
-for adding others. It also defines how
-Metric Reports are delivered as objects on MoQT analytics tracks, either to an
-endpoint directed by an MSF or CMSF catalog or to a collector configured by the
-reporter. It describes reverse-path delivery, in which an edge relay operated by
-or on behalf of the publisher acts as the first collection point, which can
-aggregate reports and join them with its own measurements, and it defines a
-session identifier, which the server of a MoQT session assigns and sends in
-SETUP, that allows reports from subscribers, relays, and publishers to be
-joined at any collection point.
+This document defines a data model for metrics of Media over QUIC Transport
+(MoQT) sessions, and their delivery over MoQT. Metric sets describe sessions,
+transports, tracks, subscriptions, media pipelines, and playback, as measured by
+publishers, subscribers, and relays. A Metric Report carries the metric sets of
+one reporter; it is specified in CDDL and has a JSON encoding. Reports are
+published on MoQT tracks, as requested by a MOQT Streaming Format (MSF) catalog or
+by configuration, to a relay on the session that carries the media or to another
+collection point. A Setup Option carries a session identifier with which the
+reports of both endpoints of a session can be joined.
 
 --- middle
 
@@ -146,23 +138,22 @@ sessions, requests, namespaces, tracks, groups, and objects, that are useful for
 operational measurement. A deployment may also have a media pipeline that
 exposes codec, frame, buffer, and playback statistics.
 
-These measurements are currently difficult to compare and join. One implementation may
-expose subscription counters, another may expose QUIC recovery state, and a
-media endpoint may expose WebRTC statistics {{WEBRTC-STATS}}. The same concept
-may have different names, units, and aggregation rules. A relay operator
-therefore cannot reliably compare a publisher's observations with a subscriber's
-observations or join them with relay and transport events.
+Implementations expose these measurements under different names and units, and
+aggregate them by different rules: subscription counters in one implementation,
+QUIC recovery state in another, and WebRTC statistics {{WEBRTC-STATS}} at a media
+endpoint. Without common definitions, the observations of a publisher, a relay,
+and a subscriber cannot be compared, and cannot be joined with one another.
 
-MSF {{MSF}} allows a catalog to declare publish tracks to which a subscriber
-sends metrics. MSF currently pairs those tracks with the generic payload of
-{{MOQMETRICS}}, which carries one named gauge or counter per object and does not
-define what any metric means. This document does not use or depend on that
-payload. It defines MoQT-specific metrics, a report format suited to them, and
-how reports are delivered and joined.
+MSF {{MSF}} allows a catalog to declare publish tracks on which a subscriber sends
+metrics, and defines a packaging for the payload of {{MOQMETRICS}}. That payload
+carries one named gauge or counter per object and does not define the meaning of
+individual metrics. This document defines metrics for MoQT, a report format for
+them, and how reports are delivered and joined. It does not depend on
+{{MOQMETRICS}}.
 
 ## Overview
 
-This document defines three things:
+This document defines the following:
 
 Metric sets ({{sets}}):
 : Typed groups of related metrics, each describing one measured entity such as
@@ -186,16 +177,16 @@ Joining ({{joining}}):
 : Means of joining metric sets from subscribers, relays, and publishers that
   describe the same MoQT session.
 
-The metric sets are useful independently of the delivery mechanism. An
-implementation can also export them to OpenMetrics {{OPENMETRICS}} or
-OpenTelemetry {{OTEL}} using the naming rule in {{export}}.
+Metric sets can also be exported to OpenMetrics {{OPENMETRICS}} or OpenTelemetry
+{{OTEL}}, independently of their delivery over MoQT, using the naming rule in
+{{export}}.
 
 ## Non-Goals
 
-This document does not define a universal playback model, a replacement for
-QUIC congestion-control feedback, or per-object delivery feedback such as that
-defined in {{MOQFEEDBACK}}. It does not require a reporter to report every metric
-set or member.
+This document does not define how a subscriber plays media, a replacement for QUIC
+congestion-control feedback, or per-object delivery feedback such as that defined
+in {{MOQFEEDBACK}}. It does not require a reporter to report every metric set or
+member.
 
 
 # Conventions and Definitions
@@ -311,9 +302,9 @@ Attribute:
 : A descriptive value, such as a codec string or a state, that is not a
   measurement.
 
-A Gauge definition MAY state how the member is aggregated ({{aggregation}}), as
-one of `sum`, `mean`, `min`, `max`, or `none`.
-A gauge that does not state a rule uses `mean`.
+A gauge is aggregated ({{aggregation}}) by one of the rules `sum`, `mean`, `min`,
+`max`, or `none`. The rule is `mean` unless the definition of the gauge states
+another.
 
 Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are expressed in milliseconds since the Unix epoch,
@@ -346,13 +337,19 @@ identifiers are useful locally, for joining and debugging, but are not
 suitable as dimensions of a time series. Reporters SHOULD aggregate group- and
 object-level observations into counters or histograms, as the metric sets in
 this document do. A `userId` ({{report}}) is likewise not suitable as a
-dimension of a time series.
+dimension of a time series, and track namespaces and names can have high
+cardinality across a deployment.
 
-Track namespaces and track names can reveal content and viewing behavior, and
-can have high cardinality across a deployment. A reporter MAY omit `namespace`
-and `trackName` and identify a track only by the `id` of its metric set when the
-collector already knows the association, or when policy does not permit
-reporting the names.
+A collector identifies the publication and the track that a metric set describes
+by `namespace` and `trackName` ({{analytics-namespace}}). A reporter SHOULD
+include both in the metric sets that define them. A reporter MAY omit them, and
+identify a track only by the `id` of its metric set, when the collector already
+knows the association or when policy does not permit reporting the names, which
+can reveal content and viewing behavior.
+
+The `namespace` is the Track Namespace of the track itself. A subscriber reports
+it also when the catalog does not state it in the track object, so that the track
+inherits it ({{MSF}}).
 
 
 # Metric Sets {#sets}
@@ -483,8 +480,8 @@ Loss and congestion are known to the sender of the affected packets. In the
 such as requests and acknowledgments, and not the media that it receives. For the
 media, they are in the `transport` set of the relay or publisher that sends it.
 
-An application in a web browser can measure only some of these members, and in
-some browsers none; see {{webtransport-stats}}.
+{{webtransport-stats}} lists the members that an application can obtain from the
+WebTransport API.
 
 `sessionId`:
 : Attribute. The `id` of the `session` set.
@@ -752,8 +749,8 @@ member shares a name with a member of the WebRTC `inbound-rtp` statistics
 
 ## playback
 
-A `playback` set describes the playback of one or more tracks at a
-subscriber. All of its members require a playback model.
+A `playback` set describes the playback of one or more tracks at a subscriber.
+Only a subscriber that plays the media reports it.
 
 `trackIds`:
 : Attribute. The `id` values of the `inbound-media` or `inbound-track` sets
@@ -772,7 +769,7 @@ subscriber. All of its members require a playback model.
 : Gauge, seconds. Media buffered ahead of the playback position.
 
 `targetLatency`:
-: Gauge, seconds. The latency the player is attempting to maintain.
+: Gauge, seconds. The latency that the subscriber attempts to maintain.
 
 `liveLatency`:
 : Gauge, seconds. Time between the creation of the media being rendered and its
@@ -805,12 +802,10 @@ subscriber. All of its members require a playback model.
 ## environment
 
 An `environment` set describes conditions at the reporter that can affect playback
-or encoding without being part of either. Platforms differ in what they let an
-application observe, and a reporter includes what its platform offers.
+or encoding without being part of either.
 
 `visible`:
-: Attribute, boolean. Whether the application is visible to the user. Browsers limit
-  the work of pages that are not.
+: Attribute, boolean. Whether the application is visible to the user.
 
 `networkType`:
 : Attribute. One of `ethernet`, `wifi`, `cellular`, or `other`.
@@ -828,11 +823,12 @@ application observe, and a reporter includes what its platform offers.
 
 `cpuPressure`:
 : Attribute. One of `nominal`, `fair`, `serious`, or `critical`, in order of
-  increasing load on the device.
+  increasing load on the device, as defined in {{COMPUTE-PRESSURE}}.
 
 `blockedTime`:
-: Counter, seconds. Time during which the application could not respond because of
-  tasks that each ran for 50 milliseconds or longer.
+: Counter, seconds. Total duration of the tasks that each kept the application from
+  responding for 50 milliseconds or longer, such as the long tasks of
+  {{LONGTASKS}}.
 
 ## Histograms {#histograms}
 
@@ -845,8 +841,8 @@ A histogram member is a map with the following fields:
 * `counts`: the number of observations in each bucket, with one more entry than
   `bounds`. The last entry counts observations greater than the last bound.
 
-This is the explicit bucket histogram of {{OTEL}}. Bucket bounds are chosen by
-the reporter unless a catalog or profile specifies them.
+This is the explicit bucket histogram of {{OTEL}}. The reporter chooses the bucket
+bounds.
 
 ## Extensions {#extensions}
 
@@ -863,7 +859,10 @@ A Metric Report carries metric sets from one reporter. It has the following
 fields:
 
 `version`:
-: The version of this format. For this document, `draft-01`.
+: The version of this format, as a text string. Versions defined by Internet-Draft
+  revisions consist of `draft-` and the two-digit number of the revision that last
+  changed the format: for this document, `draft-00`. A collector MUST NOT interpret
+  a report with a version that it does not support.
 
 `reporter`:
 : A map containing the reporter `id`. A relay ({{MOQT}}) also includes `relay`
@@ -888,6 +887,11 @@ fields:
 A reporter SHOULD include in each report every metric set that has changed since
 the previous report. Because counters are cumulative, a lost report reduces the
 time resolution of the data but does not lose counts.
+
+A subscriber that plays several tracks together, such as audio and video, is one
+reporter. Its reports carry the `inbound-track` and `inbound-media` sets of all of
+these tracks, and a `playback` set whose `trackIds` names the tracks being played.
+Its reporter `id` does not change when it switches from one track to another.
 
 ## Client and Location {#client}
 
@@ -921,15 +925,9 @@ JSON:
   `application/moq-analytics+json`. It uses the field and member names of the
   data model as map keys and matches the encoding of the MSF catalog.
 
-Reporters and collectors MUST implement the JSON encoding, so that any reporter
-can deliver reports to any collector, and it is the one an operator is most
-likely to have tooling for. Report frequency and report size are
-deployment-specific, and a binary encoding may be preferable where reports are
-frequent or share capacity with media. This document therefore treats the data
-model as independent of encoding and reserves the means to add one: an
-additional encoding is identified by its own media type, represents the same
-data model, and is used only when a catalog ({{catalog}}) or local
-configuration ({{configured}}) selects it.
+Reporters and collectors MUST implement the JSON encoding. An additional encoding
+is used only when a catalog ({{catalog}}) or local configuration ({{configured}})
+selects it.
 
 An additional encoding:
 
@@ -949,18 +947,6 @@ null. An encoder for an additional encoding MUST NOT emit byte strings, tags,
 simple values other than false, true, and null, or non-finite floating-point
 values, so that a report converts between encodings without loss.
 
-A binary encoding should be self-describing, as CBOR {{CBOR}} is, rather than
-dependent on a schema such as Protocol Buffers {{PROTOBUF}}. A receiver can
-decode, log, forward, and convert members that it does not understand,
-including extension members, without a schema. A schema-dependent format can
-skip unknown fields, but cannot interpret them without the schema that defines
-them. Because every encoding represents the same data model, a relay or
-collector can convert reports from one encoding to another without loss. This
-separation of data model and encoding follows qlog {{QLOG}}, whose CDDL schemas
-are independent of serialization format, and YANG-CBOR {{RFC9254}}, which can
-identify the nodes of a YANG data model by numeric identifiers instead of
-names.
-
 ## Example {#example}
 
 The following JSON Metric Report contains three metric sets from an endpoint
@@ -968,7 +954,7 @@ that receives and plays one track:
 
 ~~~ json
 {
-  "version": "draft-01",
+  "version": "draft-00",
   "reporter": { "id": "c7f3a1" },
   "generatedAt": 1790438400250,
   "sequence": 42,
@@ -1019,10 +1005,9 @@ that receives and plays one track:
 
 ## Analytics Tracks {#analytics-tracks}
 
-A reporter delivers Metric Reports by publishing them as objects on an
-analytics track. Analytics tracks are ordinary MoQT tracks, so subscription,
-relay forwarding, caching, and FETCH all follow {{MOQT}}. No report-level
-routing fields are needed.
+A reporter delivers Metric Reports by publishing them as objects on an analytics
+track. Analytics tracks are ordinary MoQT tracks, so subscription, relay
+forwarding, caching, and FETCH all follow {{MOQT}}.
 
 Analytics tracks map Metric Reports onto MoQT objects as follows:
 
@@ -1036,11 +1021,11 @@ Analytics tracks map Metric Reports onto MoQT objects as follows:
 * The encoding is identified by the catalog ({{catalog}}) or by configuration
   ({{configured}}). All objects on a track use the same encoding.
 
-Analytics are usually less urgent than media. A reporter SHOULD assign analytics
-tracks a publisher priority that schedules media objects ahead of analytics
-objects on the same session, so that analytics use capacity that media leaves
-unused. A reporter MAY use the delivery timeout mechanism of {{MOQT}} to discard
-reports that are no longer timely, and MAY send small reports as datagrams.
+A reporter SHOULD assign analytics tracks a publisher priority that schedules
+media objects ahead of analytics objects on the same session, so that analytics
+use capacity that media leaves unused. A reporter MAY use the delivery timeout
+mechanism of {{MOQT}} to discard reports that are no longer timely, and MAY send
+small reports as datagrams.
 
 When MSF is in use, a reporter MAY compress objects using the compression
 signaling defined in {{MSF}}.
@@ -1063,17 +1048,14 @@ toward the publisher along the reverse of the media delivery path, and the first
 collection point is the edge relay that serves the subscriber. For a publisher,
 the first collection point is the relay that receives its media.
 
-The edge relay is often the best first collection point. It already terminates
-the reporter's session, so it can join the reporter's metric sets with its own
-measurements of that session without any additional signaling ({{joining}}). It can also aggregate reports from many reporters before
-sending them upstream, which reduces the volume of analytics leaving the edge.
+The edge relay terminates the reporter's session, so it can join the reporter's
+metric sets with its own measurements of that session without additional signaling
+({{joining}}). It can also aggregate the reports of many reporters before sending
+them upstream ({{aggregation}}).
 
-These benefits depend on the relay being trusted with the reports. A relay MUST
-NOT read, aggregate, or export the Metric Reports of other reporters unless it is
-operated by, or on behalf of, the requesting party, for example the
-service provider that publishes the content or a provider that collects metrics
-on that publisher's behalf. Other relays forward analytics tracks without
-reading them.
+A relay MUST NOT read, aggregate, or export the Metric Reports of other reporters
+unless it is operated by, or on behalf of, the requesting party. Other relays
+forward analytics tracks without reading them.
 
 A relay that receives an analytics track on the reverse path does one of the
 following:
@@ -1093,10 +1075,11 @@ Redirect:
 : The relay directs the reporter to another collection point
   ({{redirection}}).
 
-When the edge relay is not operated by or on behalf of the requesting party, or is otherwise not a suitable collection point, the reporter
-delivers its reports to another collection point, identified by a catalog
-`connectionUri` or by configuration. The mechanisms in this document apply in
-the same way, and are equally useful, at that collection point.
+When the edge relay is not operated by or on behalf of the requesting party, or is
+otherwise not a suitable collection point, the reporter delivers its reports to
+another collection point, identified by a catalog `connectionURI` or by
+configuration. The mechanisms in this document apply in the same way at that
+collection point.
 
 ## Relay Aggregation {#aggregation}
 
@@ -1134,18 +1117,18 @@ analytics track in its `publishTracks` array. The track object:
 * MUST have a `packaging` value of `moqanalytics`;
 * MUST have a `role` value of `metrics`;
 * MUST have a `mimeType` value identifying the encoding ({{encodings}}); and
-* MAY include the `connectionUri` and `token` fields defined by {{MSF}}, to
-  direct reports to a collector other than the catalog's origin and to
-  authorize publishing.
+* MAY include the `connectionURI` and `authInfo` fields defined by {{MSF}}, to
+  direct reports to a collector other than the catalog's origin and to give the
+  authorization needed for publishing.
 
-When `connectionUri` is absent, MSF specifies that the subscriber reuses the
-session on which it received the catalog, which results in reverse-path
-delivery ({{reverse-path}}).
+When `connectionURI` is absent, MSF specifies that the subscriber reuses the
+session on which it received the catalog, which results in reverse-path delivery
+({{reverse-path}}).
 
 Analytics are opt-in and are never enabled by default. A subscriber MUST NOT
 publish an analytics track unless its configuration enables reporting, and a
 catalog that declares such a track does not by itself enable it. Whether a
-player reports analytics, and which metric sets it reports, are local
+subscriber reports analytics, and which metric sets it reports, are local
 configuration ({{configured}}) and are not negotiated in the catalog.
 
 This document defines two additional track object fields:
@@ -1158,16 +1141,14 @@ This document defines two additional track object fields:
 `reportInterval`:
 : The requested time between reports, in integer milliseconds.
 
-The `namespace` and `name` fields give the analytics track. The `namespace`
-MAY contain the placeholder `%reporterId%`, which the subscriber replaces with
-its reporter `id`.
+The `namespace` and `name` fields give the analytics track
+({{analytics-namespace}}).
 
 A subscriber that does not support the encoding identified by `mimeType` MUST
 NOT publish that analytics track.
 
 A publish track object follows the same structure as any other track object, so
-`isLive` is required ({{MSF}}). A catalog that omits it is invalid, and strict
-parsers reject the whole catalog rather than the single track.
+`isLive` is required ({{MSF}}).
 
 ~~~ json
 "publishTracks": [
@@ -1178,8 +1159,10 @@ parsers reject the whole catalog rather than the single track.
     "isLive": true,
     "role": "metrics",
     "mimeType": "application/moq-analytics+json",
-    "connectionUri": "moqt://collector.example.com:4443",
-    "token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "connectionURI": "moqt://collector.example.com:4443",
+    "authInfo": {
+      "cat": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..."
+    },
     "metricSets": ["transport", "inbound-track", "playback"],
     "reportInterval": 2000
   }
@@ -1203,25 +1186,56 @@ if needed, and publishes the analytics track as described in
 This mode supports deployments that do not use MSF, and lets publishers and
 relays report to an operator's collector.
 
+## Analytics Track Namespaces {#analytics-namespace}
+
+The catalog or configuration that requests an analytics track gives its Track
+Namespace. When the request can apply to more than one reporter, the namespace
+MUST contain the placeholder `%reporterId%`, which each reporter replaces with its
+reporter `id`, so that each reporter publishes a track of its own.
+
+This document does not reserve a namespace for analytics tracks or prescribe how
+such a namespace is structured. It can be part of the namespace of the publication,
+or belong to another hierarchy, for example one that a service provider administers
+for several publishers. For a publication with the namespace
+`example.com/live/event1`, possible namespaces include:
+
+| Hierarchy | Namespace of the analytics track |
+|---|---|
+| The publication | `example.com/live/event1/analytics/%reporterId%` |
+| A common root | `analytics/example.com/live/event1/%reporterId%` |
+| A common root with tenants | `analytics/tenant7/example.com/live/event1/%reporterId%` |
+{: title="Examples of Analytics Track Namespaces"}
+
+Under a common root, a collector can discover the analytics tracks of several
+publications with one namespace prefix.
+
+A reporter needs authorization to publish in the namespace of the analytics track,
+separate from its authorization to subscribe to the publication. The `authInfo`
+field of a catalog gives the authorization that is needed ({{MSF}}). Where
+analytics tracks are within the namespace of the publication, the authorization
+given to subscribers SHOULD be limited to the analytics tracks, so that it does
+not allow them to publish other tracks of the publication.
+
+A collector MUST NOT derive the publication or the tracks that a report describes
+from the namespace of the analytics track. They are given by the `namespace` and
+`trackName` members of the metric sets in the report ({{cardinality}}).
+
 ## Collector Subscription {#collector-subscription}
 
 A reporter MAY publish its analytics track continuously within a namespace that
-collection points can subscribe to. Collectors then subscribe only to
-the reporters and tracks they need, and relays cache recent reports for later
-retrieval with FETCH. This allows metrics to be pulled on demand rather than
-pushed to every collector. Because analytics tracks from many reporters can
-share a namespace, a collection point that subscribes to that namespace at an
-upstream relay receives the analytics tracks forwarded by every relay below it.
+collection points can subscribe to. Collectors then subscribe only to the
+reporters and tracks they need, and relays cache recent reports for later
+retrieval with FETCH. Because analytics tracks from many reporters can share a
+namespace, a collection point that subscribes to that namespace at an upstream
+relay receives the analytics tracks forwarded by every relay below it.
 
 
 # Joining Reports {#joining}
 
-Complete observability of a MoQT delivery joins metric sets from several
-reporters. A subscriber observes playback and the last hop, each relay observes
-its own sessions and cache, and a publisher observes encoding and the first
-hop. Because all reporters use the same data model, a collector can join
-their metric sets, provided that it can determine which metric sets describe the
-same MoQT session.
+Each reporter observes part of a delivery: a subscriber observes playback and the
+last hop, each relay observes its own sessions and cache, and a publisher observes
+encoding and the first hop. A collector can join their metric sets when it can
+determine which of them describe the same MoQT session.
 
 Both endpoints of a session can report a `session` set for it. Their metric sets
 are joined in one of the following ways:
@@ -1284,14 +1298,12 @@ generator, new for each session. A server MUST NOT use the same value for more
 than one session, and MUST NOT derive it from an identifier of the client's
 user or device.
 
-A client MUST NOT send the SESSION_UID Setup Option, and a server that receives
-one ignores it.
+A client MUST NOT send the SESSION_UID Setup Option, and a server MUST ignore one
+that it receives.
 
-Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
-a JSON number, because some JSON implementations cannot represent every 64-bit
-integer exactly. Random 64-bit values are enough to tell sessions apart where
-reports are joined: a collision becomes likely only after billions of
-sessions, and a join also matches the relay and the time of the session.
+Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as a
+JSON number, because some JSON implementations cannot represent every 64-bit
+integer exactly.
 
 A client that receives the option SHOULD report its value in the `sessionUid`
 member of its `session` set for the session, and the server reports the same
@@ -1321,11 +1333,8 @@ key, with the key exported as a label named after the key field, for example
 histograms. Identifying attributes such as `kind` or `trackName` MAY be exported
 as labels, subject to the guidance in {{cardinality}}.
 
-qlog {{MOQ-QLOG}} is better suited than metric sets for event traces and
-protocol debugging. An implementation MAY join metric sets with qlog
-events using a session identifier. Web browsers do not make qlog events available to
-applications, so a subscriber in a browser cannot supply them. The qlog of the relay
-or publisher at the other end of its session describes the same connection.
+Metric sets do not carry event traces, for which qlog {{MOQ-QLOG}} can be used. An
+implementation MAY join metric sets with qlog events using a session identifier.
 
 
 # Mappings from Existing Vocabularies
@@ -1359,10 +1368,10 @@ that it has not collected at the corresponding point.
 
 ## WebTransport Statistics {#webtransport-stats}
 
-An application in a web browser obtains transport measurements from the `getStats()`
-method of the WebTransport API {{WEBTRANSPORT-API}}. Not every browser implements the
-method, and those that do can leave out members. A reporter includes the `transport`
-members that it can derive, and omits the others or the whole set, as
+An application in a web browser obtains transport measurements from the
+`getStats()` method of the WebTransport API {{WEBTRANSPORT-API}}. A reporter
+includes the `transport` members that it can derive, and omits the others or the
+whole set, as
 {{optionality}} requires.
 
 | WebTransport statistic | Member of `transport` |
@@ -1425,12 +1434,11 @@ over an authenticated MoQT session. A subscriber can report incorrect playback
 state, and a relay can report incorrect operational state. Collectors SHOULD
 treat reports as claims made by the named reporter.
 
-A catalog that includes a `connectionUri` directs subscribers to connect to
-another endpoint. A subscriber MUST NOT follow a `connectionUri` from a catalog
-that it did not receive from an authenticated, authorized source, since
-otherwise an attacker could direct subscribers to connect to arbitrary hosts.
-Tokens in the catalog SHOULD be scoped to the analytics track and have a short
-lifetime.
+A catalog that includes a `connectionURI` directs subscribers to connect to
+another endpoint. A subscriber MUST NOT follow a `connectionURI` from a catalog
+that it did not receive from an authenticated, authorized source, since otherwise
+an attacker could direct subscribers to connect to arbitrary hosts. Tokens in the
+catalog SHOULD be scoped to the analytics track and have a short lifetime.
 
 Collectors and relays SHOULD limit the size and rate of Metric Reports and the
 number of distinct metric sets accepted from each reporter, to limit resource
@@ -1439,11 +1447,11 @@ to other tracks. When relays must not read analytics, the reporter can protect
 objects end to end using {{SECURE-OBJECTS}}.
 
 A relay that reads or aggregates the reports of other reporters learns their
-contents, so relays are restricted to doing so only when operated by or on
-behalf of the party that requested the reports ({{reverse-path}}). Aggregated
-metric sets are claims by the aggregating relay, and collectors SHOULD weigh
-them according to their trust in that relay. Metric sets with the `observer` `peer`
-are claims of the reporter that passes them on, not of the peer.
+contents, so only relays operated by or on behalf of the requesting party do so
+({{reverse-path}}). Aggregated metric sets are claims by the aggregating relay,
+and collectors SHOULD weigh them according to their trust in that relay. Metric
+sets with the `observer` `peer` are claims of the reporter that passes them on,
+not of the peer.
 
 A reporter follows a Redirect or GOAWAY only from the peer of an authenticated
 MoQT session, as {{MOQT}} specifies. Redirection could otherwise be used to
@@ -1455,13 +1463,13 @@ divert reports to an unintended collector.
 Metrics can reveal track names, viewing behavior, network characteristics,
 device capabilities, and topology, and can be used to identify or track users.
 
-A reporter `id` SHOULD NOT be derived from a stable hardware identifier, such as
-a network interface hardware address, and subscribers SHOULD use a reporter `id`
-that is not linkable across sessions unless the user has agreed otherwise.
-Reporters SHOULD report track names only when they are needed
-({{cardinality}}). Collectors SHOULD aggregate subscriber metrics where
-individual detail is not needed, and SHOULD document retention policies for
-subscriber metrics.
+A reporter `id` SHOULD NOT be derived from a stable hardware identifier, such as a
+network interface hardware address, and subscribers SHOULD use a reporter `id`
+that is not linkable across sessions unless the user has agreed otherwise. Track
+namespaces and names reveal what a user watches, and a reporter omits them where
+policy does not permit reporting them ({{cardinality}}). Collectors SHOULD
+aggregate subscriber metrics where individual detail is not needed, and SHOULD
+document retention policies for subscriber metrics.
 
 A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
 NOT include one unless its application or configuration supplies it, and
