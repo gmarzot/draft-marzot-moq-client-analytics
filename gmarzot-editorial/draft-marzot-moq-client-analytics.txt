@@ -1996,7 +1996,8 @@ Appendix B.  Open Issues
 
 Acknowledgments
 
-   TODO acknowledge.
+   This document has benefited from the work of Altanai Bisht, the
+   OpenMOQ team, and the participants in the MOQ working group.
 
 Authors' Addresses
 
