@@ -95,7 +95,7 @@ informative:
       org: OpenTelemetry Authors
     date: false
   RELAY-ANALYTICS:
-    title: "Relay Analytics and Diagnostics for Media over QUIC Transport"
+    title: "Relay Analytics for Media over QUIC Transport"
     target: https://github.com/gmarzot/draft-marzot-moq-relay-analytics
     author:
       -
@@ -129,12 +129,12 @@ is independent of encoding, with JSON as its defined encoding and a mechanism
 for adding others. It also defines how
 Metric Reports are delivered as objects on MoQT analytics tracks, either to an
 endpoint directed by an MSF or CMSF catalog or to a collector configured by the
-reporter. It describes reverse-path delivery, in which a relay operated by or on
-behalf of the publisher acts as a first-hop collection point that can aggregate
-reports and correlate them with its own measurements, and it defines a
+reporter. It describes reverse-path delivery, in which an edge relay operated by
+or on behalf of the publisher acts as the first collection point, which can
+aggregate reports and join them with its own measurements, and it defines a
 session identifier, which the server of a MoQT session assigns and sends in
 SETUP, that allows reports from subscribers, relays, and publishers to be
-combined at any collection point.
+joined at any collection point.
 
 --- middle
 
@@ -146,19 +146,19 @@ sessions, requests, namespaces, tracks, groups, and objects, that are useful for
 operational measurement. A deployment may also have a media pipeline that
 exposes codec, frame, buffer, and playback statistics.
 
-These measurements are currently difficult to combine. One implementation may
+These measurements are currently difficult to compare and join. One implementation may
 expose subscription counters, another may expose QUIC recovery state, and a
 media endpoint may expose WebRTC statistics {{WEBRTC-STATS}}. The same concept
 may have different names, units, and aggregation rules. A relay operator
 therefore cannot reliably compare a publisher's observations with a subscriber's
-observations or correlate them with relay and transport events.
+observations or join them with relay and transport events.
 
 MSF {{MSF}} allows a catalog to declare publish tracks to which a subscriber
 sends metrics. MSF currently pairs those tracks with the generic payload of
 {{MOQMETRICS}}, which carries one named gauge or counter per object and does not
 define what any metric means. This document does not use or depend on that
 payload. It defines MoQT-specific metrics, a report format suited to them, and
-how reports are delivered and combined.
+how reports are delivered and joined.
 
 ## Overview
 
@@ -182,8 +182,8 @@ Delivery ({{delivery}}):
   aggregation at relays, delivery to other collection points, and redirection
   between them.
 
-Correlation ({{correlation}}):
-: Means of combining metric sets from subscribers, relays, and publishers that
+Joining ({{joining}}):
+: Means of joining metric sets from subscribers, relays, and publishers that
   describe the same MoQT session.
 
 The metric sets are useful independently of the delivery mechanism. An
@@ -194,7 +194,7 @@ OpenTelemetry {{OTEL}} using the naming rule in {{export}}.
 
 This document does not define a universal playback model, a replacement for
 QUIC congestion-control feedback, or per-object delivery feedback such as that
-defined in {{MOQFEEDBACK}}. It does not require a node to report every metric
+defined in {{MOQFEEDBACK}}. It does not require a reporter to report every metric
 set or member.
 
 
@@ -233,13 +233,34 @@ Collection Point:
 
 Reverse-Path Delivery:
 : Delivery of a reporter's analytics track on the same MoQT session that the
-  reporter uses for media, so that the first collection point is the relay at
-  the other end of that session.
+  reporter uses for media, so that the first collection point is its edge relay.
 
 Session UID:
 : A value that the server of a MoQT session assigns and sends to the client in
   SETUP ({{session-uid}}), which both endpoints report so that their metric sets
-  for that session can be combined.
+  for that session can be joined.
+
+Edge Relay:
+: The relay at the other end of the MoQT session of a publisher or subscriber.
+
+Upstream, Downstream:
+: Toward the publisher, and toward the subscribers, of the track under
+  discussion.
+
+Operator:
+: The party that runs a relay.
+
+Requesting Party:
+: The party on whose behalf analytics about a delivery are collected, usually the
+  service that publishes the content.
+
+Join:
+: To relate metric sets that describe the same session, or the same delivery,
+  from different reporters.
+
+Aggregate:
+: To merge metric sets of the same type from several sources into one metric set
+  ({{aggregation}}).
 
 Member and field names in this document use lowerCamelCase, consistent with
 {{WEBRTC-STATS}} and the MSF catalog. Metric set type names use lowercase words
@@ -290,8 +311,8 @@ Attribute:
 : A descriptive value, such as a codec string or a state, that is not a
   measurement.
 
-A Gauge definition MAY state how the member combines when metric sets are
-aggregated ({{aggregation}}), as one of `sum`, `mean`, `min`, `max`, or `none`.
+A Gauge definition MAY state how the member is aggregated ({{aggregation}}), as
+one of `sum`, `mean`, `min`, `max`, or `none`.
 A gauge that does not state a rule uses `mean`.
 
 Durations are expressed in seconds, bitrates in bits per second, and sizes in
@@ -318,10 +339,10 @@ collector can therefore treat a change of `id` as a counter reset.
 
 Metric sets refer to one another by `id`, for example an `inbound-track` set
 names its session in `sessionId`. These identifiers are scoped to the reporter
-and are not meaningful to other nodes.
+and are not meaningful to other reporters.
 
 The principal operational scope is normally the track. Group and object
-identifiers are useful for local correlation and debugging, but are not
+identifiers are useful locally, for joining and debugging, but are not
 suitable as dimensions of a time series. Reporters SHOULD aggregate group- and
 object-level observations into counters or histograms, as the metric sets in
 this document do. A `userId` ({{report}}) is likewise not suitable as a
@@ -352,7 +373,7 @@ Each metric set has the following members:
 
 `sources`:
 : Attribute. Present only in an aggregated metric set ({{aggregation}}), where
-  it gives the number of metric sets that were combined.
+  it gives the number of metric sets that were aggregated.
 
 `observer`:
 : Attribute. `self`, or `peer` for a metric set that the reporter received from the
@@ -1029,8 +1050,8 @@ signaling defined in {{MSF}}.
 A reporter publishes its analytics track to a collection point. The collection
 point can be the edge relay to which the reporter is connected, a relay further
 upstream, an origin, or a dedicated collector. The analytics track format
-({{analytics-tracks}}), the Metric Report ({{report}}), and correlation
-({{correlation}}) are the same at every collection point. Only the endpoint
+({{analytics-tracks}}), the Metric Report ({{report}}), and joining
+({{joining}}) are the same at every collection point. Only the endpoint
 differs, and it is selected by the catalog ({{catalog}}), by configuration
 ({{configured}}), or by redirection ({{redirection}}).
 
@@ -1042,15 +1063,14 @@ toward the publisher along the reverse of the media delivery path, and the first
 collection point is the edge relay that serves the subscriber. For a publisher,
 the first collection point is the relay that receives its media.
 
-The edge relay is often the best first-hop collection point. It already
-terminates the reporter's session, so it can combine the reporter's metric sets
-with its own measurements of that session without any additional signaling
-({{correlation}}). It can also aggregate reports from many reporters before
+The edge relay is often the best first collection point. It already terminates
+the reporter's session, so it can join the reporter's metric sets with its own
+measurements of that session without any additional signaling ({{joining}}). It can also aggregate reports from many reporters before
 sending them upstream, which reduces the volume of analytics leaving the edge.
 
 These benefits depend on the relay being trusted with the reports. A relay MUST
 NOT read, aggregate, or export the Metric Reports of other reporters unless it is
-operated by, or on behalf of, the party that requested them, for example the
+operated by, or on behalf of, the requesting party, for example the
 service provider that publishes the content or a provider that collects metrics
 on that publisher's behalf. Other relays forward analytics tracks without
 reading them.
@@ -1065,7 +1085,7 @@ Forward:
   them.
 
 Aggregate:
-: The relay consumes the reports, combines them with its own metric sets, and
+: The relay consumes the reports, joins them with its own metric sets, and
   publishes the result on its own analytics track ({{aggregation}}). The relay
   MAY also forward the original reports.
 
@@ -1073,19 +1093,18 @@ Redirect:
 : The relay directs the reporter to another collection point
   ({{redirection}}).
 
-When the edge relay is not operated by or on behalf of the party requesting
-analytics, or is otherwise not a suitable collection point, the reporter
+When the edge relay is not operated by or on behalf of the requesting party, or is otherwise not a suitable collection point, the reporter
 delivers its reports to another collection point, identified by a catalog
 `connectionUri` or by configuration. The mechanisms in this document apply in
 the same way, and are equally useful, at that collection point.
 
 ## Relay Aggregation {#aggregation}
 
-A relay that is a collection point can combine metric sets of the same type from
+A relay that is a collection point can aggregate metric sets of the same type from
 several reporters, for example all `playback` sets for one track, into a single
 metric set that it reports under its own reporter `id`. {{RELAY-ANALYTICS}} defines
-how each value type is combined, and when a relay may do so. Each gauge is combined
-by the rule that its definition states ({{types}}).
+how each value type is aggregated, and when a relay may do so. Each gauge is
+aggregated by the rule that its definition states ({{types}}).
 
 ## Redirecting Analytics {#redirection}
 
@@ -1195,12 +1214,12 @@ share a namespace, a collection point that subscribes to that namespace at an
 upstream relay receives the analytics tracks forwarded by every relay below it.
 
 
-# Combining Reports {#correlation}
+# Joining Reports {#joining}
 
-Complete observability of a MoQT delivery combines metric sets from several
+Complete observability of a MoQT delivery joins metric sets from several
 reporters. A subscriber observes playback and the last hop, each relay observes
 its own sessions and cache, and a publisher observes encoding and the first
-hop. Because all reporters use the same data model, a collector can combine
+hop. Because all reporters use the same data model, a collector can join
 their metric sets, provided that it can determine which metric sets describe the
 same MoQT session.
 
@@ -1211,7 +1230,7 @@ Implicit binding:
 : When a reporter uses reverse-path delivery ({{reverse-path}}), the
   collection point at the other end of the session knows the session on which
   the reports arrive. It records the reporter's `id` in the `peerReporterId`
-  member of its own `session` set, and an aggregating relay can combine the
+  member of its own `session` set, and an aggregating relay can join the
   metric sets directly.
 
 Session UID:
@@ -1232,11 +1251,11 @@ inferred, and SHOULD NOT make it when more than one session fits.
 A relay relates its downstream and upstream sessions through the tracks that it
 forwards, as described by its `inbound-track` and `outbound-track` sets. A
 collector can therefore follow a track from publisher to subscriber across the
-correlated sessions along its path.
+joined sessions along its path.
 
 Joining metric sets by time also requires that reporters' clocks are
 synchronized. Collectors SHOULD allow for clock differences between reporters
-when combining their metric sets. A collector can estimate the difference for a
+when joining their metric sets. A collector can estimate the difference for a
 reporter by comparing `generatedAt` with the time at which its reports arrive.
 
 ## Passing On the Peer's Metric Sets {#passing-on}
@@ -1271,7 +1290,7 @@ one ignores it.
 Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
 a JSON number, because some JSON implementations cannot represent every 64-bit
 integer exactly. Random 64-bit values are enough to tell sessions apart where
-reports are combined: a collision becomes likely only after billions of
+reports are joined: a collision becomes likely only after billions of
 sessions, and a join also matches the relay and the time of the session.
 
 A client that receives the option SHOULD report its value in the `sessionUid`
@@ -1303,7 +1322,7 @@ histograms. Identifying attributes such as `kind` or `trackName` MAY be exported
 as labels, subject to the guidance in {{cardinality}}.
 
 qlog {{MOQ-QLOG}} is better suited than metric sets for event traces and
-protocol debugging. An implementation MAY correlate metric sets with qlog
+protocol debugging. An implementation MAY join metric sets with qlog
 events using a session identifier. Web browsers do not make qlog events available to
 applications, so a subscriber in a browser cannot supply them. The qlog of the relay
 or publisher at the other end of its session describes the same connection.
@@ -1387,10 +1406,6 @@ following correspondence is informative:
 | CMCD `mtp` | measured throughput | `inbound-media.bitrate` |
 | CMCD `su` | startup | `playback.state` |
 | CMSD `etp` | estimated throughput | `transport.availableBitrate` |
-| CMSD `rd` | response delay | `relay.processingTime` {{RELAY-ANALYTICS}} |
-| CMSD `ht` | held time | `relay.heldTime` {{RELAY-ANALYTICS}} |
-| CMSD `at` | availability time | `relay.availabilityTime` {{RELAY-ANALYTICS}} |
-| CMSD `du` | duress | `relay.duress` {{RELAY-ANALYTICS}} |
 {: title="CMCD and CMSD Correspondence"}
 
 CMCD measured throughput is a client measurement of achieved throughput,
