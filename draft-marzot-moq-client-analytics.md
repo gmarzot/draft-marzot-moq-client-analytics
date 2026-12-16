@@ -16,7 +16,6 @@ keyword:
  - metrics
  - analytics
  - observability
- - QoE
 venue:
   group: "Media Over QUIC"
   type: "Working Group"
@@ -1155,7 +1154,7 @@ parsers reject the whole catalog rather than the single track.
 "publishTracks": [
   {
     "namespace": "analytics.example.com/v1/%reporterId%",
-    "name": "qoe",
+    "name": "analytics",
     "packaging": "moqanalytics",
     "isLive": true,
     "role": "metrics",
@@ -1171,8 +1170,8 @@ parsers reject the whole catalog rather than the single track.
 
 Because CMSF uses the MSF catalog, the same declaration applies to CMSF
 catalogs. A catalog MAY declare several analytics tracks, for example one with
-a short interval for QoE metrics and one with a long interval for transport
-metrics.
+a short interval for playback metrics and one with a long interval for
+transport metrics.
 
 ## Reporter-Configured Delivery {#configured}
 
