@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 16 June 2027                                      Cisco Systems
-                                                        13 December 2026
+Expires: 19 June 2027                                      Cisco Systems
+                                                        16 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -69,7 +69,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 16 June 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -1137,7 +1137,7 @@ Table of Contents
    "publishTracks": [
      {
        "namespace": "analytics.example.com/v1/%reporterId%",
-       "name": "qoe",
+       "name": "analytics",
        "packaging": "moqanalytics",
        "isLive": true,
        "role": "metrics",
@@ -1153,8 +1153,8 @@ Table of Contents
 
    Because CMSF uses the MSF catalog, the same declaration applies to
    CMSF catalogs.  A catalog MAY declare several analytics tracks, for
-   example one with a short interval for QoE metrics and one with a long
-   interval for transport metrics.
+   example one with a short interval for playback metrics and one with a
+   long interval for transport metrics.
 
 6.7.  Reporter-Configured Delivery
 
@@ -1602,9 +1602,9 @@ Informative References
 
    [CMSF]     Law, W., "CMSF- a CMAF compliant implementation of MOQT
               Streaming Format", Work in Progress, Internet-Draft,
-              draft-ietf-moq-cmsf-01, 3 June 2026,
+              draft-ietf-moq-cmsf-02, 16 December 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
-              cmsf-01>.
+              cmsf-02>.
 
    [LOC]      Zanaty, M., Nandakumar, S., and P. Thatcher, "Low Overhead
               Media Container", Work in Progress, Internet-Draft, draft-
@@ -1646,9 +1646,9 @@ Informative References
    [QLOG]     Marx, R., Niccolini, L., Seemann, M., and L. Pardue,
               "qlog: Structured Logging for Network Protocols", Work in
               Progress, Internet-Draft, draft-ietf-quic-qlog-main-
-              schema-15, 2 November 2026,
+              schema-16, 14 December 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-quic-
-              qlog-main-schema-15>.
+              qlog-main-schema-16>.
 
    [RELAY-ANALYTICS]
               Marzot, G., "Relay Analytics and Diagnostics for Media
