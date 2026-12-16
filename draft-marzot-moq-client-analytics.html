@@ -1245,13 +1245,19 @@ reports of both endpoints of a session can be joined.<a href="#section-abstract-
             <p id="section-toc.1-1.5.1"><a href="#section-5" class="auto internal xref">5</a>.  <a href="#name-metric-reports" class="internal xref">Metric Reports</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.1">
-                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-client-and-location" class="internal xref">Client and Location</a></p>
+                <p id="section-toc.1-1.5.2.1.1"><a href="#section-5.1" class="auto internal xref">5.1</a>.  <a href="#name-reporter-identifier" class="internal xref">Reporter Identifier</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.2">
-                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-data-model-and-encodings" class="internal xref">Data Model and Encodings</a></p>
+                <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-complete-reports" class="internal xref">Complete Reports</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
-                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-example" class="internal xref">Example</a></p>
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-client-and-location" class="internal xref">Client and Location</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-data-model-and-encodings" class="internal xref">Data Model and Encodings</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-example" class="internal xref">Example</a></p>
 </li>
             </ul>
 </li>
@@ -1268,7 +1274,7 @@ reports of both endpoints of a session can be joined.<a href="#section-abstract-
                 <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-reverse-path-delivery" class="internal xref">Reverse-Path Delivery</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
-                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-relay-aggregation" class="internal xref">Relay Aggregation</a></p>
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-aggregation" class="internal xref">Aggregation</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.5">
                 <p id="section-toc.1-1.6.2.5.1"><a href="#section-6.5" class="auto internal xref">6.5</a>.  <a href="#name-redirecting-analytics" class="internal xref">Redirecting Analytics</a></p>
@@ -1395,7 +1401,7 @@ that a reporter includes only what it can measure.<a href="#section-1.1-2.2.1" c
             <p id="section-1.1-2.4.1">A container that carries a batch of metric sets from one reporter. Its data
 model is specified in CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> independently of any encoding, and this
 document defines a JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding of it; other encodings can be added
-(<a href="#encodings" class="auto internal xref">Section 5.2</a>).<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
+(<a href="#encodings" class="auto internal xref">Section 5.4</a>).<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-1.1-2.5">Delivery (<a href="#delivery" class="auto internal xref">Section 6</a>):</dt>
@@ -1586,10 +1592,11 @@ are unsigned integers. Cumulative times are numbers in seconds.<a href="#section
           <dd class="break"></dd>
 <dt id="section-3.2-2.3">Counter map:</dt>
           <dd style="margin-left: 1.5em" id="section-3.2-2.4">
-            <p id="section-3.2-2.4.1">A cumulative count per key. Keys are unsigned integers or text strings and
-each appears at most once. Counts are cumulative over the lifetime of the
-metric set, and a key is present only if its count is non-zero. A counter
-map is reset only with the <code>id</code> of its metric set.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-3.2-2.4.1">A cumulative count per key, as an array of pairs of a key and its count. Keys are
+unsigned integers or text strings. Each key <span class="bcp14">MUST</span> appear at most once, and the
+pairs <span class="bcp14">MUST</span> be in ascending order of their keys, with text strings ordered by their
+UTF-8 bytes. A key is present only if its count is non-zero. The counts are
+cumulative over the lifetime of the metric set.<a href="#section-3.2-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-3.2-2.5">Gauge:</dt>
@@ -1615,8 +1622,8 @@ measurement.<a href="#section-3.2-2.10.1" class="pilcrow">¶</a></p>
 <code>max</code>, or <code>none</code>. The rule is <code>mean</code> unless the definition of the gauge states
 another.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <p id="section-3.2-4">Durations are expressed in seconds, bitrates in bits per second, and sizes in
-bytes. Timestamps are expressed in milliseconds since the Unix epoch,
-consistent with the MSF catalog.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+bytes. Timestamps are integers in milliseconds since the Unix epoch, consistent
+with the MSF catalog.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="optionality">
@@ -1624,10 +1631,12 @@ consistent with the MSF catalog.<a href="#section-3.2-4" class="pilcrow">¶</a><
         <h3 id="name-optionality">
 <a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-optionality" class="section-name selfRef">Optionality</a>
         </h3>
-<p id="section-3.3-1">Every member of a metric set other than <code>type</code>, <code>id</code>, and <code>timestamp</code> is
-<span class="bcp14">OPTIONAL</span>. A reporter <span class="bcp14">MUST</span> omit a member that it cannot measure or derive as
-defined, rather than reporting zero or a placeholder value. A collector <span class="bcp14">MUST</span>
-interpret an absent member as "not reported", not as zero.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-1">Every member of a metric set is <span class="bcp14">OPTIONAL</span>, other than <code>type</code>, <code>id</code>, <code>timestamp</code>,
+and the members that this document defines as required. A reporter <span class="bcp14">MUST</span> omit a
+member that it cannot measure or derive as defined, rather than reporting zero or
+a placeholder value. A collector <span class="bcp14">MUST</span> interpret an absent member as "not
+reported", not as zero, unless the definition of the member gives its absence a
+meaning.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="lifetime-and-resets">
@@ -1635,12 +1644,14 @@ interpret an absent member as "not reported", not as zero.<a href="#section-3.3-
         <h3 id="name-lifetime-and-resets">
 <a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-lifetime-and-resets" class="section-name selfRef">Lifetime and Resets</a>
         </h3>
-<p id="section-3.4-1">A metric set describes an entity, such as a transport or a track, for as long
-as that entity exists at the reporter. Counters and histograms accumulate from
-the time the reporter first creates the metric set. The <code>id</code> of a metric set
-<span class="bcp14">MUST</span> remain stable for its lifetime, and a reporter <span class="bcp14">MUST</span> use a new <code>id</code> whenever
-the counters of a metric set are reset, for example after a process restart. A
-collector can therefore treat a change of <code>id</code> as a counter reset.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<p id="section-3.4-1">A metric set describes an entity, such as a transport or a track, for as long as
+that entity exists at the reporter. Counters and histograms accumulate from the
+time the reporter first creates the metric set. The <code>id</code> of a metric set <span class="bcp14">MUST</span>
+remain stable for its lifetime, and a reporter <span class="bcp14">MUST</span> use a new <code>id</code> whenever the
+counters of a metric set are reset. A reporter that restarts satisfies this by
+using a new reporter <code>id</code>, in which metric set identifiers can be used again
+(<a href="#reporter-id" class="auto internal xref">Section 5.1</a>). A collector can therefore treat a change of <code>id</code> as a counter
+reset.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="cardinality">
@@ -1702,8 +1713,9 @@ milliseconds since the Unix epoch.<a href="#section-4-2.6.1" class="pilcrow">¶<
 <dt id="section-4-2.7">
 <code>sources</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-4-2.8">
-          <p id="section-4-2.8.1">Attribute. Present only in an aggregated metric set (<a href="#aggregation" class="auto internal xref">Section 6.4</a>), where
-it gives the number of metric sets that were aggregated.<a href="#section-4-2.8.1" class="pilcrow">¶</a></p>
+          <p id="section-4-2.8.1">Attribute. Present only in an aggregated metric set, where it gives the number of
+its sources (<a href="#aggregation" class="auto internal xref">Section 6.4</a>). An absent member means that the set is not
+aggregated.<a href="#section-4-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-4-2.9">
@@ -1712,6 +1724,13 @@ it gives the number of metric sets that were aggregated.<a href="#section-4-2.8.
           <p id="section-4-2.10.1">Attribute. <code>self</code>, or <code>peer</code> for a metric set that the reporter received from the
 other endpoint of a session and passes on (<a href="#passing-on" class="auto internal xref">Section 7.1</a>). An absent member means
 <code>self</code>.<a href="#section-4-2.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-4-2.11">
+<code>ended</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-4-2.12">
+          <p id="section-4-2.12.1">Attribute, boolean. <code>true</code> in the last report of a metric set whose entity no longer
+exists at the reporter. An absent member means <code>false</code>.<a href="#section-4-2.12.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1827,7 +1846,8 @@ both kinds, and its role in the session is in its <code>session</code> set.<a hr
 <dt id="section-4.1-1.5">
 <code>version</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.6">
-            <p id="section-4.1-1.6.1">Attribute. The negotiated MoQT version.<a href="#section-4.1-1.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.6.1">Attribute. The negotiated MoQT version, as the protocol identifier that the
+endpoints negotiated (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>), for example <code>moqt-18</code>.<a href="#section-4.1-1.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.7">
@@ -1877,8 +1897,8 @@ analytics track that the peer publishes on this session.<a href="#section-4.1-1.
         <h3 id="name-requests">
 <a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-requests" class="section-name selfRef">requests</a>
         </h3>
-<p id="section-4.2-1">A <code>requests</code> set summarizes requests of one kind on one session, or across the
-reporter when <code>sessionId</code> is absent.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-1">A <code>requests</code> set summarizes the requests of one kind in one direction, on one
+session or, when <code>sessionId</code> is absent, across all sessions of the reporter.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-4.2-2">
           <dt id="section-4.2-2.1">
 <code>kind</code>:</dt>
@@ -1889,56 +1909,54 @@ defined by an extension to <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</s
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.3">
-<code>sessionId</code>:</dt>
+<code>direction</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.4">
-            <p id="section-4.2-2.4.1">Attribute. The <code>id</code> of the <code>session</code> set.<a href="#section-4.2-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.4.1">Attribute, required. <code>outgoing</code> for requests that the reporter sends, or <code>incoming</code>
+for requests that it receives.<a href="#section-4.2-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.5">
-<code>sent</code>:</dt>
+<code>sessionId</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.6">
-            <p id="section-4.2-2.6.1">Counter. Requests sent.<a href="#section-4.2-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.6.1">Attribute. The <code>id</code> of the <code>session</code> set.<a href="#section-4.2-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.7">
-<code>received</code>:</dt>
+<code>count</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.8">
-            <p id="section-4.2-2.8.1">Counter. Requests received.<a href="#section-4.2-2.8.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.8.1">Counter. Requests sent or received, including those not yet answered.<a href="#section-4.2-2.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.9">
 <code>succeeded</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.10">
-            <p id="section-4.2-2.10.1">Counter. Requests that completed successfully.<a href="#section-4.2-2.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.10.1">Counter. Requests answered with a response other than an error.<a href="#section-4.2-2.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.11">
 <code>failed</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.12">
-            <p id="section-4.2-2.12.1">Counter. Requests that ended in an error.<a href="#section-4.2-2.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.12.1">Counter. Requests answered with an error.<a href="#section-4.2-2.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.13">
 <code>active</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.14">
-            <p id="section-4.2-2.14.1">Gauge. Requests currently in progress. Aggregated with <code>sum</code>.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.14.1">Gauge. Requests not yet answered. Aggregated with <code>sum</code>.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.15">
 <code>responseTime</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.16">
-            <p id="section-4.2-2.16.1">Histogram, seconds. Time from sending a request to receiving its response.<a href="#section-4.2-2.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.16.1">Histogram, seconds. Time from sending a request to receiving its response, or from
+receiving a request to sending its response.<a href="#section-4.2-2.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.17">
 <code>errorCodes</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.18">
-            <p id="section-4.2-2.18.1">Counter map, keyed by error code. Each entry gives a MoQ REQUEST_ERROR code
-and the cumulative number of failed requests that ended with that code. A
-code <span class="bcp14">MUST NOT</span> appear more than once, and entries <span class="bcp14">MUST</span> be ordered by
-ascending code. A code is present only if at least one request failed with
-it. The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code> when both members are
-present.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.18.1">Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
+The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code> when both members are present.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -2072,7 +2090,8 @@ Byte counts in track sets count object payload bytes.<a href="#section-4.4-1" cl
 <dt id="section-4.4-2.5">
 <code>deliveryMode</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.4-2.6">
-            <p id="section-4.4-2.6.1">Attribute. <code>subgroup</code>, <code>datagram</code>, or <code>mixed</code>.<a href="#section-4.4-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.4-2.6.1">Attribute. <code>subgroup</code>, <code>datagram</code>, or <code>mixed</code> when objects were sent both ways during
+the lifetime of the set.<a href="#section-4.4-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.4-2.7">
@@ -2163,13 +2182,14 @@ subscriber on one session: the reporter receives its objects.<a href="#section-4
 <dt id="section-4.5-2.3">
 <code>objectsReceived</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.4">
-            <p id="section-4.5-2.4.1">Counter. Objects received.<a href="#section-4.5-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.4.1">Counter. Distinct objects received. An object received again is counted only in
+<code>duplicates</code>.<a href="#section-4.5-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.5">
 <code>bytesReceived</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.6">
-            <p id="section-4.5-2.6.1">Counter, bytes. Object payload bytes received.<a href="#section-4.5-2.6.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.6.1">Counter, bytes. Object payload bytes of the objects counted in <code>objectsReceived</code>.<a href="#section-4.5-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.7">
@@ -2187,20 +2207,24 @@ subscriber on one session: the reporter receives its objects.<a href="#section-4
 <dt id="section-4.5-2.11">
 <code>objectsLost</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.12">
-            <p id="section-4.5-2.12.1">Counter. Objects determined not to have been received. A reporter <span class="bcp14">MUST NOT</span>
-count an object as lost only because it has not yet arrived.<a href="#section-4.5-2.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.12.1">Counter. Objects that the reporter expected and stopped waiting for without having
+received them completely. A reporter expects an object when the media packaging, an
+incomplete or reset subgroup stream, or a request to repair the track shows that it
+exists. A reporter <span class="bcp14">MUST NOT</span> count an object as lost only because it has not yet
+arrived, or only because its Object ID is skipped: Object IDs need not be
+consecutive (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>).<a href="#section-4.5-2.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.13">
 <code>objectsLate</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.14">
-            <p id="section-4.5-2.14.1">Counter. Objects received after an application-defined deadline.<a href="#section-4.5-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.14.1">Counter. Objects received after the reporter counted them in <code>objectsLost</code>.<a href="#section-4.5-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.15">
 <code>duplicates</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.16">
-            <p id="section-4.5-2.16.1">Counter. Objects received more than once.<a href="#section-4.5-2.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.16.1">Counter. Times that an object was received again after its first receipt.<a href="#section-4.5-2.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.17">
@@ -2225,8 +2249,10 @@ comparing group first and then object.<a href="#section-4.5-2.20.1" class="pilcr
 <dt id="section-4.5-2.23">
 <code>latency</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.5-2.24">
-            <p id="section-4.5-2.24.1">Histogram, seconds. Time from object creation to receipt. This member
-requires a creation timestamp and a clock synchronized with the sender.<a href="#section-4.5-2.24.1" class="pilcrow">¶</a></p>
+            <p id="section-4.5-2.24.1">Histogram, seconds. Time from the capture of an object's media to the receipt of
+the object. The capture time is the one that the media packaging carries, such as
+the capture timestamp of <span>[<a href="#LOC" class="cite xref">LOC</a>]</span>. This member requires a clock synchronized with
+that of the publisher.<a href="#section-4.5-2.24.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.5-2.25">
@@ -2272,7 +2298,7 @@ group.<a href="#section-4.5-2.26.1" class="pilcrow">¶</a></p>
 <dt id="section-4.6-1.9">
 <code>forward</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.10">
-            <p id="section-4.6-1.10.1">Attribute. The forward state of the subscription.<a href="#section-4.6-1.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-1.10.1">Attribute, boolean. Whether the Forward State of the subscription is 1.<a href="#section-4.6-1.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.11">
@@ -2455,9 +2481,10 @@ member shares a name with a member of the WebRTC <code>inbound-rtp</code> statis
 <dt id="section-4.8-2.23">
 <code>jitter</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.8-2.24">
-            <p id="section-4.8-2.24.1">Gauge, seconds. Variation in media arrival time, as defined by the media
-pipeline. This is distinct from the <code>interarrival</code> histogram of the
-<code>inbound-track</code> set.<a href="#section-4.8-2.24.1" class="pilcrow">¶</a></p>
+            <p id="section-4.8-2.24.1">Gauge, seconds. Variation in the arrival time of frames relative to their capture
+time, computed as the interarrival jitter of <span>[<a href="#RFC3550" class="cite xref">RFC3550</a>], <a href="https://rfc-editor.org/rfc/rfc3550#section-6.4.1" class="relref">Section 6.4.1</a></span> with one
+frame in place of each packet. This is distinct from the <code>interarrival</code> histogram of
+the <code>inbound-track</code> set.<a href="#section-4.8-2.24.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.8-2.25">
@@ -2523,8 +2550,9 @@ being played.<a href="#section-4.9-2.2.1" class="pilcrow">¶</a></p>
 <dt id="section-4.9-2.13">
 <code>liveLatency</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.9-2.14">
-            <p id="section-4.9-2.14.1">Gauge, seconds. Time between the creation of the media being rendered and its
-rendering. This member requires a clock synchronized with the publisher.<a href="#section-4.9-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.9-2.14.1">Gauge, seconds. Time from the capture of the media being rendered to its rendering.
+The capture time is defined as for <code>latency</code> of the <code>inbound-track</code> set. This member
+requires a clock synchronized with that of the publisher.<a href="#section-4.9-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.9-2.15">
@@ -2650,15 +2678,18 @@ responding for 50 milliseconds or longer, such as the long tasks of
             <p id="section-4.11-2.3.1"><code>min</code> and <code>max</code>: <span class="bcp14">OPTIONAL</span> minimum and maximum observations;<a href="#section-4.11-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.11-2.4">
-            <p id="section-4.11-2.4.1"><code>bounds</code>: an <span class="bcp14">OPTIONAL</span> list of ascending bucket upper bounds; and<a href="#section-4.11-2.4.1" class="pilcrow">¶</a></p>
+            <p id="section-4.11-2.4.1"><code>bounds</code>: an <span class="bcp14">OPTIONAL</span> list of one or more bucket upper bounds, in ascending order;
+and<a href="#section-4.11-2.4.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.11-2.5">
             <p id="section-4.11-2.5.1"><code>counts</code>: the number of observations in each bucket, with one more entry than
-<code>bounds</code>. The last entry counts observations greater than the last bound.<a href="#section-4.11-2.5.1" class="pilcrow">¶</a></p>
+<code>bounds</code>. It is present if and only if <code>bounds</code> is present.<a href="#section-4.11-2.5.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-4.11-3">This is the explicit bucket histogram of <span>[<a href="#OTEL" class="cite xref">OTEL</a>]</span>. The reporter chooses the bucket
-bounds.<a href="#section-4.11-3" class="pilcrow">¶</a></p>
+<p id="section-4.11-3">An observation is counted in the first bucket whose upper bound is greater than or
+equal to it, and in the last bucket when it is greater than every bound. This is
+the explicit bucket histogram of <span>[<a href="#OTEL" class="cite xref">OTEL</a>]</span>. The reporter chooses the bounds, and
+<span class="bcp14">MUST NOT</span> change them during the lifetime of the metric set.<a href="#section-4.11-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="extensions">
@@ -2695,14 +2726,13 @@ a report with a version that it does not support.<a href="#section-5-2.2.1" clas
 <dt id="section-5-2.3">
 <code>reporter</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.4">
-          <p id="section-5-2.4.1">A map containing the reporter <code>id</code>. A relay (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>) also includes <code>relay</code>
-with the value <code>true</code>. The reporter's role in each session, and whether it
-publishes or subscribes to each track, are given by its metric sets (<a href="#sets" class="auto internal xref">Section 4</a>).
-The map <span class="bcp14">MAY</span> also contain a <code>userId</code>, an opaque identifier
-of the user that the application supplies, for example from the accounts of
-its service. How a <code>userId</code> is assigned and how long it persists are outside
-the scope of this document. It <span class="bcp14">MAY</span> also contain the <code>client</code> and <code>location</code>
-maps described in <a href="#client" class="auto internal xref">Section 5.1</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.4.1">A map containing the reporter <code>id</code> (<a href="#reporter-id" class="auto internal xref">Section 5.1</a>). A relay (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>) also includes
+<code>relay</code> with the value <code>true</code>. The reporter's role in each session, and whether it
+publishes or subscribes to each track, are given by its metric sets (<a href="#sets" class="auto internal xref">Section 4</a>). The
+map <span class="bcp14">MAY</span> also contain a <code>userId</code>, an opaque identifier of the user that the
+application supplies, for example from the accounts of its service. How a <code>userId</code>
+is assigned and how long it persists are outside the scope of this document. The map
+<span class="bcp14">MAY</span> also contain the <code>client</code> and <code>location</code> maps described in <a href="#client" class="auto internal xref">Section 5.3</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.5">
@@ -2714,8 +2744,9 @@ maps described in <a href="#client" class="auto internal xref">Section 5.1</a>.<
 <dt id="section-5-2.7">
 <code>sequence</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.8">
-          <p id="section-5-2.8.1"><span class="bcp14">OPTIONAL</span>. A number that increases by one with each report from the reporter,
-allowing a collector to detect missing reports.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.8.1"><span class="bcp14">OPTIONAL</span>. An integer that is 0 in the first report on an analytics track and
+increases by one with each report on that track, so that a collector can detect
+missing reports.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.9">
@@ -2725,101 +2756,133 @@ allowing a collector to detect missing reports.<a href="#section-5-2.8.1" class=
 </dd>
       <dd class="break"></dd>
 </dl>
-<p id="section-5-3">A reporter <span class="bcp14">SHOULD</span> include in each report every metric set that has changed since
-the previous report. Because counters are cumulative, a lost report reduces the
-time resolution of the data but does not lose counts.<a href="#section-5-3" class="pilcrow">¶</a></p>
+<p id="section-5-3">Because counters are cumulative, a lost report reduces the time resolution of the
+data but does not lose counts.<a href="#section-5-3" class="pilcrow">¶</a></p>
 <p id="section-5-4">A subscriber that plays several tracks together, such as audio and video, is one
 reporter. Its reports carry the <code>inbound-track</code> and <code>inbound-media</code> sets of all of
 these tracks, and a <code>playback</code> set whose <code>trackIds</code> names the tracks being played.
 Its reporter <code>id</code> does not change when it switches from one track to another.<a href="#section-5-4" class="pilcrow">¶</a></p>
-<div id="client">
+<div id="reporter-id">
 <section id="section-5.1">
-        <h3 id="name-client-and-location">
-<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-client-and-location" class="section-name selfRef">Client and Location</a>
+        <h3 id="name-reporter-identifier">
+<a href="#section-5.1" class="section-number selfRef">5.1. </a><a href="#name-reporter-identifier" class="section-name selfRef">Reporter Identifier</a>
         </h3>
-<p id="section-5.1-1">The <code>client</code> map describes the software and device of the reporter. Each of its
-fields is <span class="bcp14">OPTIONAL</span>, and a reporter <span class="bcp14">MUST</span> omit a field that it cannot determine:<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-1">The reporter <code>id</code> is a text string of 1 to 64 characters from the set <code>A</code> to <code>Z</code>,
+<code>a</code> to <code>z</code>, <code>0</code> to <code>9</code>, <code>-</code>, <code>_</code>, and <code>.</code>, so that it can be used as a Track
+Namespace Field (<a href="#analytics-namespace" class="auto internal xref">Section 6.8</a>).<a href="#section-5.1-1" class="pilcrow">¶</a></p>
+<p id="section-5.1-2">Reporter identifiers <span class="bcp14">MUST</span> be unique among the reporters whose reports a collector
+can receive. An endpoint that is not configured with an <code>id</code> <span class="bcp14">MUST</span> generate one
+with at least 64 bits from a cryptographically secure random generator, for
+example as 16 hexadecimal digits. A reporter <span class="bcp14">MUST</span> use the same <code>id</code> in all reports
+on an analytics track, and <span class="bcp14">MUST</span> use a new one when it restarts and reuses metric
+set identifiers.<a href="#section-5.1-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="complete">
+<section id="section-5.2">
+        <h3 id="name-complete-reports">
+<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-complete-reports" class="section-name selfRef">Complete Reports</a>
+        </h3>
+<p id="section-5.2-1">A collector can begin to receive an analytics track at any time, and needs metric
+sets that seldom change, such as <code>session</code>. A reporter <span class="bcp14">MUST</span> therefore include
+every current metric set in the first group of the track, and after that in at
+least one group every 30 seconds, or in every group when its reporting interval is
+longer. In other groups, a reporter <span class="bcp14">MAY</span> omit a metric set in which no member other
+than <code>timestamp</code> has changed since it was last reported.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+<p id="section-5.2-2">When the entity that a metric set describes ceases to exist, the reporter <span class="bcp14">SHOULD</span>
+report the set once more with its final values and <code>ended</code> set to <code>true</code>. It <span class="bcp14">MUST NOT</span> report the set after that. A collector <span class="bcp14">MUST NOT</span> conclude from the absence of a
+metric set in a report that its entity has ceased to exist.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="client">
+<section id="section-5.3">
+        <h3 id="name-client-and-location">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-client-and-location" class="section-name selfRef">Client and Location</a>
+        </h3>
+<p id="section-5.3-1">The <code>client</code> map describes the software and device of the reporter. Each of its
+fields is <span class="bcp14">OPTIONAL</span>, and a reporter <span class="bcp14">MUST</span> omit a field that it cannot determine:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5.1-2.1">
-            <p id="section-5.1-2.1.1"><code>appName</code> and <code>appVersion</code>: the application, such as a media player;<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.3-2.1">
+            <p id="section-5.3-2.1.1"><code>appName</code> and <code>appVersion</code>: the application, such as a media player;<a href="#section-5.3-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.1-2.2">
-            <p id="section-5.1-2.2.1"><code>browserName</code>, <code>browserVendor</code>, and <code>browserVersion</code>: the web browser that the
-application runs in, if any;<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.3-2.2">
+            <p id="section-5.3-2.2.1"><code>browserName</code>, <code>browserVendor</code>, and <code>browserVersion</code>: the web browser that the
+application runs in, if any;<a href="#section-5.3-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.1-2.3">
-            <p id="section-5.1-2.3.1"><code>osName</code> and <code>osVersion</code>: the operating system; and<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.3-2.3">
+            <p id="section-5.3-2.3.1"><code>osName</code> and <code>osVersion</code>: the operating system; and<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.1-2.4">
-            <p id="section-5.1-2.4.1"><code>deviceType</code>: one of <code>desktop</code>, <code>phone</code>, <code>tablet</code>, <code>tv</code>, or <code>other</code>. A laptop
-is a <code>desktop</code>, and a set-top box is a <code>tv</code>.<a href="#section-5.1-2.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.3-2.4">
+            <p id="section-5.3-2.4.1"><code>deviceType</code>: one of <code>desktop</code>, <code>phone</code>, <code>tablet</code>, <code>tv</code>, or <code>other</code>. A laptop
+is a <code>desktop</code>, and a set-top box is a <code>tv</code>.<a href="#section-5.3-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-5.1-3">The <code>location</code> map gives the approximate location of the reporter, as supplied
+<p id="section-5.3-3">The <code>location</code> map gives the approximate location of the reporter, as supplied
 by its application. It contains a <code>country</code>, which is an ISO 3166-1 alpha-2 code
 such as <code>US</code>, and OPTIONALLY a <code>region</code>, which is an ISO 3166-2 subdivision code
 such as <code>US-AZ</code> <span>[<a href="#ISO3166" class="cite xref">ISO3166</a>]</span>. It does not carry a more precise location. How the
-application determines the location is outside the scope of this document.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
+application determines the location is outside the scope of this document.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="encodings">
-<section id="section-5.2">
+<section id="section-5.4">
         <h3 id="name-data-model-and-encodings">
-<a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-data-model-and-encodings" class="section-name selfRef">Data Model and Encodings</a>
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-data-model-and-encodings" class="section-name selfRef">Data Model and Encodings</a>
         </h3>
-<p id="section-5.2-1">The metric sets in <a href="#sets" class="auto internal xref">Section 4</a> and the Metric Report defined in this section form a
+<p id="section-5.4-1">The metric sets in <a href="#sets" class="auto internal xref">Section 4</a> and the Metric Report defined in this section form a
 data model that is independent of encoding. The CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> in <a href="#cddl" class="auto internal xref">Appendix A</a>
 specifies that data model. Metric set types, member names, value types, and
-units belong to the data model and are the same in every encoding.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
-<p id="section-5.2-2">This document defines one encoding of the data model:<a href="#section-5.2-2" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-5.2-3">
-          <dt id="section-5.2-3.1">JSON:</dt>
-          <dd style="margin-left: 1.5em" id="section-5.2-3.2">
-            <p id="section-5.2-3.2.1">The JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding, identified by the media type
+units belong to the data model and are the same in every encoding.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
+<p id="section-5.4-2">This document defines one encoding of the data model:<a href="#section-5.4-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5.4-3">
+          <dt id="section-5.4-3.1">JSON:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.4-3.2">
+            <p id="section-5.4-3.2.1">The JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding, identified by the media type
 <code>application/moq-analytics+json</code>. It uses the field and member names of the
-data model as map keys and matches the encoding of the MSF catalog.<a href="#section-5.2-3.2.1" class="pilcrow">¶</a></p>
+data model as map keys and matches the encoding of the MSF catalog. Integers <span class="bcp14">MUST</span> be
+within the range that I-JSON <span>[<a href="#RFC7493" class="cite xref">RFC7493</a>]</span> represents exactly.<a href="#section-5.4-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-5.2-4">Reporters and collectors <span class="bcp14">MUST</span> implement the JSON encoding. An additional encoding
+<p id="section-5.4-4">Reporters and collectors <span class="bcp14">MUST</span> implement the JSON encoding. An additional encoding
 is used only when a catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or local configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>)
-selects it.<a href="#section-5.2-4" class="pilcrow">¶</a></p>
-<p id="section-5.2-5">An additional encoding:<a href="#section-5.2-5" class="pilcrow">¶</a></p>
+selects it.<a href="#section-5.4-4" class="pilcrow">¶</a></p>
+<p id="section-5.4-5">An additional encoding:<a href="#section-5.4-5" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5.2-6.1">
-            <p id="section-5.2-6.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.2-6.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.4-6.1">
+            <p id="section-5.4-6.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.4-6.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-6.2">
-            <p id="section-5.2-6.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
+          <li class="normal" id="section-5.4-6.2">
+            <p id="section-5.4-6.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
 <a href="#cddl" class="auto internal xref">Appendix A</a>, such that converting a report to the encoding and then to JSON
-yields the same metric sets, members, and values;<a href="#section-5.2-6.2.1" class="pilcrow">¶</a></p>
+yields the same metric sets, members, and values;<a href="#section-5.4-6.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-6.3">
-            <p id="section-5.2-6.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
+          <li class="normal" id="section-5.4-6.3">
+            <p id="section-5.4-6.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
 in a form that a receiver can skip, and that a collector can convert to JSON
-without knowing the definition of the extension; and<a href="#section-5.2-6.3.1" class="pilcrow">¶</a></p>
+without knowing the definition of the extension; and<a href="#section-5.4-6.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.2-6.4">
-            <p id="section-5.2-6.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
-registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.2-6.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.4-6.4">
+            <p id="section-5.4-6.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
+registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.4-6.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-5.2-7">The data model is limited to values that JSON and a binary encoding can both
+<p id="section-5.4-7">The data model is limited to values that JSON and a binary encoding can both
 represent: maps with text keys, arrays, text strings, numbers, booleans, and
 null. An encoder for an additional encoding <span class="bcp14">MUST NOT</span> emit byte strings, tags,
 simple values other than false, true, and null, or non-finite floating-point
-values, so that a report converts between encodings without loss.<a href="#section-5.2-7" class="pilcrow">¶</a></p>
+values, so that a report converts between encodings without loss.<a href="#section-5.4-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="example">
-<section id="section-5.3">
+<section id="section-5.5">
         <h3 id="name-example">
-<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-example" class="section-name selfRef">Example</a>
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-example" class="section-name selfRef">Example</a>
         </h3>
-<p id="section-5.3-1">The following JSON Metric Report contains three metric sets from an endpoint
-that receives and plays one track:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.5-1">The following JSON Metric Report contains three metric sets from an endpoint
+that receives and plays one track:<a href="#section-5.5-1" class="pilcrow">¶</a></p>
 <span id="name-example-metric-report"></span><figure id="figure-1">
-          <div class="lang-json sourcecode" id="section-5.3-2.1">
+          <div class="lang-json sourcecode" id="section-5.5-2.1">
 <pre>
 {
   "version": "draft-00",
@@ -2979,14 +3042,51 @@ collection point.<a href="#section-6.3-6" class="pilcrow">¶</a></p>
 </div>
 <div id="aggregation">
 <section id="section-6.4">
-        <h3 id="name-relay-aggregation">
-<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-relay-aggregation" class="section-name selfRef">Relay Aggregation</a>
+        <h3 id="name-aggregation">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-aggregation" class="section-name selfRef">Aggregation</a>
         </h3>
-<p id="section-6.4-1">A relay that is a collection point can aggregate metric sets of the same type from
-several reporters, for example all <code>playback</code> sets for one track, into a single
-metric set that it reports under its own reporter <code>id</code>. <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span> defines
-how each value type is aggregated, and when a relay may do so. Each gauge is
-aggregated by the rule that its definition states (<a href="#types" class="auto internal xref">Section 3.2</a>).<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+<p id="section-6.4-1">An aggregator, which is a collector or a relay that is a collection point, can
+aggregate metric sets of the same type from several reporters, for example all
+<code>playback</code> sets for one track, into a single metric set that it reports under its
+own reporter <code>id</code>. In an aggregated metric set:<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.4-2.1">
+            <p id="section-6.4-2.1.1">the <code>sources</code> member <span class="bcp14">MUST</span> give the number of metric sets from which the gauges are
+aggregated, where a set that is itself aggregated counts as its own <code>sources</code>;<a href="#section-6.4-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.2">
+            <p id="section-6.4-2.2.1">each counter and counter map, and the <code>count</code>, <code>sum</code>, and <code>counts</code> of each
+histogram, accumulate the increases of the corresponding values in the sources. The
+first value received from a source is an increase from zero. A source that ends, or
+that is replaced by one with a new <code>id</code>, does not reduce them;<a href="#section-6.4-2.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.3">
+            <p id="section-6.4-2.3.1">a histogram omits <code>bounds</code> and <code>counts</code> when its sources use different bounds. Its
+<code>min</code> is the least and its <code>max</code> the greatest of the corresponding values, and each
+is omitted when a source does not report it;<a href="#section-6.4-2.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.4">
+            <p id="section-6.4-2.4.1">each gauge is aggregated by its rule (<a href="#types" class="auto internal xref">Section 3.2</a>), and is omitted when that rule is
+<code>none</code> or when any source does not report it. A <code>mean</code> is weighted by the
+<code>sources</code> of each set, which is 1 for a set that is not itself aggregated;<a href="#section-6.4-2.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.5">
+            <p id="section-6.4-2.5.1">an attribute is included only if it has the same value in every source; and<a href="#section-6.4-2.5.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.4-2.6">
+            <p id="section-6.4-2.6.1">members that identify a session, a peer, or another metric set (<code>sessionId</code>,
+<code>transportId</code>, <code>trackId</code>, <code>trackIds</code>, <code>sessionUid</code>, <code>peerReporterId</code>, <code>requestId</code>,
+and <code>sourceId</code>) are omitted.<a href="#section-6.4-2.6.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.4-3">The <code>timestamp</code> of an aggregated metric set is the time at which the aggregation
+was performed. Gauges whose <code>timestamp</code> values differ by more than the reporting
+interval in effect <span class="bcp14">SHOULD NOT</span> be aggregated. Metric sets with the <code>observer</code>
+          <code>peer</code> <span class="bcp14">MUST NOT</span> be aggregated with metric sets that their reporter measured
+itself.<a href="#section-6.4-3" class="pilcrow">¶</a></p>
+<p id="section-6.4-4">An aggregator <span class="bcp14">MUST NOT</span> aggregate metric sets from reporters whose reports it is
+not permitted to read. An aggregated metric set is a claim of the aggregator, and
+<span class="bcp14">MUST NOT</span> be presented as the observation of any single reporter.<a href="#section-6.4-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="redirection">
@@ -3034,7 +3134,7 @@ analytics track in its <code>publishTracks</code> array. The track object:<a hre
             <p id="section-6.6-2.2.1"><span class="bcp14">MUST</span> have a <code>role</code> value of <code>metrics</code>;<a href="#section-6.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.6-2.3">
-            <p id="section-6.6-2.3.1"><span class="bcp14">MUST</span> have a <code>mimeType</code> value identifying the encoding (<a href="#encodings" class="auto internal xref">Section 5.2</a>); and<a href="#section-6.6-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-6.6-2.3.1"><span class="bcp14">MUST</span> have a <code>mimeType</code> value identifying the encoding (<a href="#encodings" class="auto internal xref">Section 5.4</a>); and<a href="#section-6.6-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.6-2.4">
             <p id="section-6.6-2.4.1"><span class="bcp14">MAY</span> include the <code>connectionURI</code> and <code>authInfo</code> fields defined by <span>[<a href="#MSF" class="cite xref">MSF</a>]</span>, to
@@ -3045,25 +3145,27 @@ authorization needed for publishing.<a href="#section-6.6-2.4.1" class="pilcrow"
 <p id="section-6.6-3">When <code>connectionURI</code> is absent, MSF specifies that the subscriber reuses the
 session on which it received the catalog, which results in reverse-path delivery
 (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>).<a href="#section-6.6-3" class="pilcrow">¶</a></p>
-<p id="section-6.6-4">Analytics are opt-in and are never enabled by default. A subscriber <span class="bcp14">MUST NOT</span>
-publish an analytics track unless its configuration enables reporting, and a
-catalog that declares such a track does not by itself enable it. Whether a
-subscriber reports analytics, and which metric sets it reports, are local
-configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>) and are not negotiated in the catalog.<a href="#section-6.6-4" class="pilcrow">¶</a></p>
+<p id="section-6.6-4">Analytics are opt-in. A subscriber <span class="bcp14">MUST NOT</span> publish an analytics track unless its
+configuration enables reporting (<a href="#configured" class="auto internal xref">Section 6.7</a>); a catalog that declares such a
+track does not by itself enable it. The configuration also determines which metric
+sets the subscriber may report.<a href="#section-6.6-4" class="pilcrow">¶</a></p>
 <p id="section-6.6-5">This document defines two additional track object fields:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-6.6-6">
           <dt id="section-6.6-6.1">
 <code>metricSets</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-6.6-6.2">
-            <p id="section-6.6-6.2.1">An array of metric set types the subscriber is asked to report. A subscriber
-<span class="bcp14">SHOULD</span> report the requested sets that it can measure, and <span class="bcp14">SHOULD NOT</span> report
-other sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
+            <p id="section-6.6-6.2.1"><span class="bcp14">OPTIONAL</span>. An array of one or more metric set types that the subscriber is asked to
+report. A subscriber <span class="bcp14">SHOULD</span> report those of the requested sets that it can measure
+and that its configuration permits, and <span class="bcp14">SHOULD NOT</span> report other sets. When the field
+is absent, the configuration of the subscriber determines the sets.<a href="#section-6.6-6.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-6.6-6.3">
 <code>reportInterval</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-6.6-6.4">
-            <p id="section-6.6-6.4.1">The requested time between reports, in integer milliseconds.<a href="#section-6.6-6.4.1" class="pilcrow">¶</a></p>
+            <p id="section-6.6-6.4.1"><span class="bcp14">OPTIONAL</span>. The requested time between reports, in integer milliseconds. The default is
+2000. A subscriber treats a value below 500 as 500. It <span class="bcp14">SHOULD</span> use the resulting
+interval, <span class="bcp14">MAY</span> use a longer one, and <span class="bcp14">MUST NOT</span> use a shorter one.<a href="#section-6.6-6.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -3250,11 +3352,11 @@ reporter that does so:<a href="#section-7.1-1" class="pilcrow">¶</a></p>
             <p id="section-7.1-2.1.1">sets the <code>observer</code> member of each such metric set to <code>peer</code>;<a href="#section-7.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.1-2.2">
-            <p id="section-7.1-2.2.1">replaces its <code>id</code>, and the identifiers in it that refer to other metric sets, so
-that they are unique and consistent among its own; and<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-7.1-2.2.1">replaces its <code>id</code>, and the members in it that refer to other metric sets, such as
+<code>sessionId</code> and <code>trackId</code>, so that they are unique and consistent among its own; and<a href="#section-7.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.1-2.3">
-            <p id="section-7.1-2.3.1">leaves its other members, including <code>timestamp</code>, unchanged.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-7.1-2.3.1">leaves its other members, including <code>timestamp</code> and <code>sessionUid</code>, unchanged.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-7.1-3">The result is a claim of the reporter that sends it. A collector that also receives
@@ -3313,8 +3415,9 @@ by underscores; and<a href="#section-8-2.3.1" class="pilcrow">¶</a></p>
 </li>
       </ol>
 <p id="section-8-3">For example, <code>objectsLost</code> in an <code>inbound-track</code> set is exported as
-<code>moq_inbound_track_objects_lost_total</code>. A counter map maps to one series per
-key, with the key exported as a label named after the key field, for example
+<code>moq_inbound_track_objects_lost_total</code>. A counter map maps to one series per key,
+with the key exported as a label: <code>code</code> for <code>errorCodes</code>, and <code>priority</code> for
+<code>objectsSentByPriority</code> and <code>objectsDroppedByPriority</code>, for example
 <code>moq_requests_error_codes_total{code="1"}</code>. Histograms map to explicit bucket
 histograms. Identifying attributes such as <code>kind</code> or <code>trackName</code> <span class="bcp14">MAY</span> be exported
 as labels, subject to the guidance in <a href="#cardinality" class="auto internal xref">Section 3.5</a>.<a href="#section-8-3" class="pilcrow">¶</a></p>
@@ -3580,7 +3683,7 @@ corresponding member.<a href="#section-9.3-3" class="pilcrow">¶</a></p>
 </div>
 </section>
 </div>
-<div id="security-considerations">
+<div id="security">
 <section id="section-10">
       <h2 id="name-security-considerations">
 <a href="#section-10" class="section-number selfRef">10. </a><a href="#name-security-considerations" class="section-name selfRef">Security Considerations</a>
@@ -3588,10 +3691,13 @@ corresponding member.<a href="#section-9.3-3" class="pilcrow">¶</a></p>
 <p id="section-10-1">Metric Reports can influence operational decisions such as rate adaptation,
 relay selection, and capacity planning, and are therefore targets for
 spoofing, injection, and replay.<a href="#section-10-1" class="pilcrow">¶</a></p>
-<p id="section-10-2">A Metric Report <span class="bcp14">MUST NOT</span> be assumed to be accurate merely because it arrived
-over an authenticated MoQT session. A subscriber can report incorrect playback
-state, and a relay can report incorrect operational state. Collectors <span class="bcp14">SHOULD</span>
-treat reports as claims made by the named reporter.<a href="#section-10-2" class="pilcrow">¶</a></p>
+<p id="section-10-2">A Metric Report <span class="bcp14">MUST NOT</span> be assumed to be accurate merely because it arrived over
+an authenticated MoQT session. A subscriber can report incorrect playback state,
+and a relay can report incorrect operational state. Collectors <span class="bcp14">SHOULD</span> treat
+reports as claims made by the named reporter. The reporter <code>id</code> and the <code>relay</code>
+member are themselves asserted by the reporter. A collector <span class="bcp14">SHOULD</span> associate them
+with the authenticated session or token with which the reports were published, and
+<span class="bcp14">SHOULD</span> reject reports that use the <code>id</code> of another reporter.<a href="#section-10-2" class="pilcrow">¶</a></p>
 <p id="section-10-3">A catalog that includes a <code>connectionURI</code> directs subscribers to connect to
 another endpoint. A subscriber <span class="bcp14">MUST NOT</span> follow a <code>connectionURI</code> from a catalog
 that it did not receive from an authenticated, authorized source, since otherwise
@@ -3613,7 +3719,7 @@ MoQT session, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> speci
 divert reports to an unintended collector.<a href="#section-10-6" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="privacy-considerations">
+<div id="privacy">
 <section id="section-11">
       <h2 id="name-privacy-considerations">
 <a href="#section-11" class="section-number selfRef">11. </a><a href="#name-privacy-considerations" class="section-name selfRef">Privacy Considerations</a>
@@ -3629,7 +3735,7 @@ aggregate subscriber metrics where individual detail is not needed, and <span cl
 document retention policies for subscriber metrics.<a href="#section-11-2" class="pilcrow">¶</a></p>
 <p id="section-11-3">A <code>userId</code> (<a href="#report" class="auto internal xref">Section 5</a>) links a user's reports across sessions. A reporter <span class="bcp14">MUST NOT</span> include one unless its application or configuration supplies it, and
 collectors <span class="bcp14">SHOULD</span> treat it as personal data.<a href="#section-11-3" class="pilcrow">¶</a></p>
-<p id="section-11-4">The <code>client</code> and <code>location</code> maps (<a href="#client" class="auto internal xref">Section 5.1</a>) can help to identify a user,
+<p id="section-11-4">The <code>client</code> and <code>location</code> maps (<a href="#client" class="auto internal xref">Section 5.3</a>) can help to identify a user,
 particularly in combination. A reporter <span class="bcp14">SHOULD</span> include only the fields that the
 collector needs, and <span class="bcp14">MUST NOT</span> include a <code>location</code> unless its application or
 configuration supplies it.<a href="#section-11-4" class="pilcrow">¶</a></p>
@@ -3673,21 +3779,102 @@ Options" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">Until a value is assigned, experimental implementations use 0xA11C1C.<a href="#section-12-3" class="pilcrow">¶</a></p>
-<p id="section-12-4">A future revision is expected to request:<a href="#section-12-4" class="pilcrow">¶</a></p>
+<p id="section-12-3">RFC Editor: please remove this paragraph before publication. Until a value is
+assigned, experimental implementations use 0xA11C1C.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-4">This document requests that IANA register the following media type <span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>:<a href="#section-12-4" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-12-5">
+        <dt id="section-12-5.1">Type name:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.2">
+          <p id="section-12-5.2.1">application<a href="#section-12-5.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.3">Subtype name:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.4">
+          <p id="section-12-5.4.1">moq-analytics+json<a href="#section-12-5.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.5">Required parameters:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.6">
+          <p id="section-12-5.6.1">N/A<a href="#section-12-5.6.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.7">Optional parameters:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.8">
+          <p id="section-12-5.8.1">N/A<a href="#section-12-5.8.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.9">Encoding considerations:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.10">
+          <p id="section-12-5.10.1">The same as for <code>application/json</code> (<span>[<a href="#JSON" class="cite xref">JSON</a>]</span>).<a href="#section-12-5.10.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.11">Security considerations:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.12">
+          <p id="section-12-5.12.1">See <a href="#security" class="auto internal xref">Section 10</a> and <a href="#privacy" class="auto internal xref">Section 11</a> of this document.<a href="#section-12-5.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.13">Interoperability considerations:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.14">
+          <p id="section-12-5.14.1">See <a href="#encodings" class="auto internal xref">Section 5.4</a> of this document.<a href="#section-12-5.14.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.15">Published specification:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.16">
+          <p id="section-12-5.16.1">This document<a href="#section-12-5.16.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.17">Applications that use this media type:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.18">
+          <p id="section-12-5.18.1">Publishers, subscribers, relays, and collectors of MoQT analytics<a href="#section-12-5.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.19">Fragment identifier considerations:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.20">
+          <p id="section-12-5.20.1">The same as for <code>application/json</code> (<span>[<a href="#JSON" class="cite xref">JSON</a>]</span>).<a href="#section-12-5.20.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.21">Additional information:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.22">
+          <p id="section-12-5.22.1">N/A<a href="#section-12-5.22.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.23">Person and email address to contact for further information:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.24">
+          <p id="section-12-5.24.1">See the Authors' Addresses section of this document.<a href="#section-12-5.24.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.25">Intended usage:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.26">
+          <p id="section-12-5.26.1">COMMON<a href="#section-12-5.26.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.27">Restrictions on usage:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.28">
+          <p id="section-12-5.28.1">N/A<a href="#section-12-5.28.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.29">Author:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.30">
+          <p id="section-12-5.30.1">See the Authors' Addresses section of this document.<a href="#section-12-5.30.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-12-5.31">Change controller:</dt>
+        <dd style="margin-left: 1.5em" id="section-12-5.32">
+          <p id="section-12-5.32.1">IETF<a href="#section-12-5.32.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
+<p id="section-12-6">A future revision is expected to request:<a href="#section-12-6" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-12-5.1">
-          <p id="section-12-5.1.1">registration of the media type <code>application/moq-analytics+json</code>;<a href="#section-12-5.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-12-7.1">
+          <p id="section-12-7.1.1">registration of the MSF packaging value <code>moqanalytics</code>, if MSF establishes a
+registry for packaging values; and<a href="#section-12-7.1.1" class="pilcrow">¶</a></p>
 </li>
-        <li class="normal" id="section-12-5.2">
-          <p id="section-12-5.2.1">registration of the MSF packaging value <code>moqanalytics</code>, if MSF establishes a
-registry for packaging values; and<a href="#section-12-5.2.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-12-5.3">
-          <p id="section-12-5.3.1">a registry of metric set types and members, recording for each its name, a
+        <li class="normal" id="section-12-7.2">
+          <p id="section-12-7.2.1">a registry of metric set types and members, recording for each its name, a
 numeric identifier, its value type and unit, and its defining specification.
-Encodings that identify members by number (<a href="#encodings" class="auto internal xref">Section 5.2</a>) use these
-identifiers.<a href="#section-12-5.3.1" class="pilcrow">¶</a></p>
+Encodings that identify members by number (<a href="#encodings" class="auto internal xref">Section 5.4</a>) use these
+identifiers.<a href="#section-12-7.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 </section>
@@ -3736,6 +3923,18 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
         <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc2119">https://www.rfc-editor.org/rfc/rfc2119</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC3550">[RFC3550]</dt>
+        <dd>
+<span class="refAuthor">Schulzrinne, H.</span>, <span class="refAuthor">Casner, S.</span>, <span class="refAuthor">Frederick, R.</span>, and <span class="refAuthor">V. Jacobson</span>, <span class="refTitle">"RTP: A Transport Protocol for Real-Time Applications"</span>, <span class="seriesInfo">STD 64</span>, <span class="seriesInfo">RFC 3550</span>, <span class="seriesInfo">DOI 10.17487/RFC3550</span>, <time datetime="2003-07" class="refDate">July 2003</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc3550">https://www.rfc-editor.org/rfc/rfc3550</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6838">[RFC6838]</dt>
+        <dd>
+<span class="refAuthor">Freed, N.</span>, <span class="refAuthor">Klensin, J.</span>, and <span class="refAuthor">T. Hansen</span>, <span class="refTitle">"Media Type Specifications and Registration Procedures"</span>, <span class="seriesInfo">BCP 13</span>, <span class="seriesInfo">RFC 6838</span>, <span class="seriesInfo">DOI 10.17487/RFC6838</span>, <time datetime="2013-01" class="refDate">January 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6838">https://www.rfc-editor.org/rfc/rfc6838</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7493">[RFC7493]</dt>
+        <dd>
+<span class="refAuthor">Bray, T., Ed.</span>, <span class="refTitle">"The I-JSON Message Format"</span>, <span class="seriesInfo">RFC 7493</span>, <span class="seriesInfo">DOI 10.17487/RFC7493</span>, <time datetime="2015-03" class="refDate">March 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7493">https://www.rfc-editor.org/rfc/rfc7493</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8174">[RFC8174]</dt>
         <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
@@ -3768,6 +3967,10 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <dt id="COMPUTE-PRESSURE">[COMPUTE-PRESSURE]</dt>
         <dd>
 <span class="refAuthor">W3C</span>, <span class="refTitle">"Compute Pressure Level 1"</span>, <span>&lt;<a href="https://www.w3.org/TR/compute-pressure/">https://www.w3.org/TR/compute-pressure/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="LOC">[LOC]</dt>
+        <dd>
+<span class="refAuthor">Zanaty, M.</span>, <span class="refAuthor">Nandakumar, S.</span>, and <span class="refAuthor">P. Thatcher</span>, <span class="refTitle">"Low Overhead Media Container"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-loc-05</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-05">https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-05</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="LONGTASKS">[LONGTASKS]</dt>
         <dd>
@@ -3825,7 +4028,7 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
       </h2>
 <p id="appendix-A-1">The following CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> specifies the Metric Report data model. It applies
 directly to the JSON encoding; other encodings represent it as described in
-<a href="#encodings" class="auto internal xref">Section 5.2</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<a href="#encodings" class="auto internal xref">Section 5.4</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 <span id="name-metric-report-cddl"></span><figure id="figure-3">
         <div class="breakable lang-cddl sourcecode" id="appendix-A-2.1">
 <pre>
@@ -3839,7 +4042,7 @@ metric-report = {
 }
 
 reporter = {
-  id: tstr,
+  id: tstr .regexp "[A-Za-z0-9._-]{1,64}",
   ? relay: true,
   ? userId: tstr,
   ? client: client,
@@ -3869,7 +4072,7 @@ reporter-location = {
 ext-key = tstr .regexp ext-re
 ext-re = "[a-z0-9-]+([.][a-z0-9-]+)+[.][A-Za-z][A-Za-z0-9-]*"
 
-timestamp = number   ; milliseconds since the Unix epoch
+timestamp = uint     ; milliseconds since the Unix epoch
 seconds = number     ; duration or cumulative time
 counter = uint       ; cumulative over the lifetime of the set
 bps = number         ; bits per second
@@ -3879,8 +4082,10 @@ histogram = {
   sum: number,
   ? min: number,
   ? max: number,
-  ? bounds: [* number],  ; ascending upper bounds
-  ? counts: [* uint],    ; one more entry than bounds
+  ? (
+    bounds: [+ number],  ; ascending upper bounds
+    counts: [+ uint],    ; one more entry than bounds
+  )
 }
 
 location = {
@@ -3894,7 +4099,11 @@ set-common&lt;T&gt; = (
   timestamp: timestamp,
   ? sources: uint,   ; aggregated sets only
   ? observer: "self" / "peer",
+  ? ended: bool,
 )
+
+; Pairs in ascending order of key
+counter-map&lt;K&gt; = [* [key: K, count: counter]]
 
 track-ref = (
   ? namespace: [* tstr],
@@ -3928,14 +4137,14 @@ requests-set = {
   set-common&lt;"requests"&gt;,
   kind: "subscribe" / "fetch" / "publish" / "publish-namespace" /
         "subscribe-namespace" / "track-status" / tstr,
+  direction: "outgoing" / "incoming",
   ? sessionId: tstr,
-  ? sent: counter,
-  ? received: counter,
+  ? count: counter,
   ? succeeded: counter,
   ? failed: counter,
   ? active: uint,
   ? responseTime: histogram,
-  ? errorCodes: [* [code: uint, count: counter]],
+  ? errorCodes: counter-map&lt;uint&gt;,
   * ext-key =&gt; any,
 }
 
@@ -3966,20 +4175,20 @@ transport-set = {
 
 delivery-mode = "subgroup" / "datagram" / "mixed"
 
-priority-count = [priority: uint .le 255, count: counter]
+priority = uint .le 255
 
 outbound-track-set = {
   set-common&lt;"outbound-track"&gt;,
   track-ref,
   ? sessionId: tstr,
   ? deliveryMode: delivery-mode,
-  ? priority: uint .le 255,
+  ? priority: priority,
   ? objectsSent: counter,
-  ? objectsSentByPriority: [* priority-count],
+  ? objectsSentByPriority: counter-map&lt;priority&gt;,
   ? bytesSent: counter,
   ? groupsSent: counter,
   ? objectsDropped: counter,
-  ? objectsDroppedByPriority: [* priority-count],
+  ? objectsDroppedByPriority: counter-map&lt;priority&gt;,
   ? streamsReset: counter,
   ? subscriptions: uint,
   ? largestLocation: location,
@@ -4014,7 +4223,7 @@ subscription-set = {
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
   ? forward: bool,
-  ? priority: uint .le 255,
+  ? priority: priority,
   ? groupOrder: "ascending" / "descending",
   ? responseTime: histogram,
   ? repairRequests: counter,
@@ -4100,6 +4309,19 @@ extension-set = {
 </div>
 <figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
 <a href="#name-metric-report-cddl" class="selfRef">Metric Report CDDL</a>
+        </figcaption></figure>
+<p id="appendix-A-3">The following group adds the fields of <a href="#catalog" class="auto internal xref">Section 6.6</a> to an MSF track object:<a href="#appendix-A-3" class="pilcrow">¶</a></p>
+<span id="name-catalog-fields-cddl"></span><figure id="figure-4">
+        <div class="lang-cddl sourcecode" id="appendix-A-4.1">
+<pre>
+analytics-track-fields = (
+  ? metricSets: [+ tstr],
+  ? reportInterval: uint,   ; milliseconds
+)
+</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-catalog-fields-cddl" class="selfRef">Catalog Fields CDDL</a>
         </figcaption></figure>
 </section>
 </div>
