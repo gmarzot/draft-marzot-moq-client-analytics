@@ -20,12 +20,12 @@ is independent of encoding, with JSON as its defined encoding and a mechanism
 for adding others. It also defines how
 Metric Reports are delivered as objects on MoQT analytics tracks, either to an
 endpoint directed by an MSF or CMSF catalog or to a collector configured by the
-reporter. It describes reverse-path delivery, in which a relay operated by or on
-behalf of the publisher acts as a first-hop collection point that can aggregate
-reports and correlate them with its own measurements, and it defines a
+reporter. It describes reverse-path delivery, in which an edge relay operated by
+or on behalf of the publisher acts as the first collection point, which can
+aggregate reports and join them with its own measurements, and it defines a
 session identifier, which the server of a MoQT session assigns and sends in
 SETUP, that allows reports from subscribers, relays, and publishers to be
-combined at any collection point. 
+joined at any collection point. 
     " name="description">
 <meta content="xml2rfc 3.35.0" name="generator">
 <meta content="media over quic" name="keyword">
@@ -1113,12 +1113,12 @@ is independent of encoding, with JSON as its defined encoding and a mechanism
 for adding others. It also defines how
 Metric Reports are delivered as objects on MoQT analytics tracks, either to an
 endpoint directed by an MSF or CMSF catalog or to a collector configured by the
-reporter. It describes reverse-path delivery, in which a relay operated by or on
-behalf of the publisher acts as a first-hop collection point that can aggregate
-reports and correlate them with its own measurements, and it defines a
+reporter. It describes reverse-path delivery, in which an edge relay operated by
+or on behalf of the publisher acts as the first collection point, which can
+aggregate reports and join them with its own measurements, and it defines a
 session identifier, which the server of a MoQT session assigns and sends in
 SETUP, that allows reports from subscribers, relays, and publishers to be
-combined at any collection point.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+joined at any collection point.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note rfcEditorRemove" id="section-note.1">
       <h2 id="name-about-this-document">
@@ -1303,7 +1303,7 @@ combined at any collection point.<a href="#section-abstract-2" class="pilcrow">�
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
-            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-combining-reports" class="internal xref">Combining Reports</a></p>
+            <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-joining-reports" class="internal xref">Joining Reports</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.1">
                 <p id="section-toc.1-1.7.2.1.1"><a href="#section-7.1" class="auto internal xref">7.1</a>.  <a href="#name-passing-on-the-peers-metric" class="internal xref">Passing On the Peer's Metric Sets</a></p>
@@ -1379,18 +1379,18 @@ and WebTransport. It exposes protocol events and delivery coordinates, such as
 sessions, requests, namespaces, tracks, groups, and objects, that are useful for
 operational measurement. A deployment may also have a media pipeline that
 exposes codec, frame, buffer, and playback statistics.<a href="#section-1-1" class="pilcrow">¶</a></p>
-<p id="section-1-2">These measurements are currently difficult to combine. One implementation may
+<p id="section-1-2">These measurements are currently difficult to compare and join. One implementation may
 expose subscription counters, another may expose QUIC recovery state, and a
 media endpoint may expose WebRTC statistics <span>[<a href="#WEBRTC-STATS" class="cite xref">WEBRTC-STATS</a>]</span>. The same concept
 may have different names, units, and aggregation rules. A relay operator
 therefore cannot reliably compare a publisher's observations with a subscriber's
-observations or correlate them with relay and transport events.<a href="#section-1-2" class="pilcrow">¶</a></p>
+observations or join them with relay and transport events.<a href="#section-1-2" class="pilcrow">¶</a></p>
 <p id="section-1-3">MSF <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> allows a catalog to declare publish tracks to which a subscriber
 sends metrics. MSF currently pairs those tracks with the generic payload of
 <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>, which carries one named gauge or counter per object and does not
 define what any metric means. This document does not use or depend on that
 payload. It defines MoQT-specific metrics, a report format suited to them, and
-how reports are delivered and combined.<a href="#section-1-3" class="pilcrow">¶</a></p>
+how reports are delivered and joined.<a href="#section-1-3" class="pilcrow">¶</a></p>
 <div id="overview">
 <section id="section-1.1">
         <h3 id="name-overview">
@@ -1422,9 +1422,9 @@ aggregation at relays, delivery to other collection points, and redirection
 between them.<a href="#section-1.1-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
-<dt id="section-1.1-2.7">Correlation (<a href="#correlation" class="auto internal xref">Section 7</a>):</dt>
+<dt id="section-1.1-2.7">Joining (<a href="#joining" class="auto internal xref">Section 7</a>):</dt>
           <dd style="margin-left: 1.5em" id="section-1.1-2.8">
-            <p id="section-1.1-2.8.1">Means of combining metric sets from subscribers, relays, and publishers that
+            <p id="section-1.1-2.8.1">Means of joining metric sets from subscribers, relays, and publishers that
 describe the same MoQT session.<a href="#section-1.1-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
@@ -1441,7 +1441,7 @@ OpenTelemetry <span>[<a href="#OTEL" class="cite xref">OTEL</a>]</span> using th
         </h3>
 <p id="section-1.2-1">This document does not define a universal playback model, a replacement for
 QUIC congestion-control feedback, or per-object delivery feedback such as that
-defined in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span>. It does not require a node to report every metric
+defined in <span>[<a href="#MOQFEEDBACK" class="cite xref">MOQFEEDBACK</a>]</span>. It does not require a reporter to report every metric
 set or member.<a href="#section-1.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1502,15 +1502,48 @@ upstream relay, an origin, or a dedicated collector.<a href="#section-2-3.14.1" 
 <dt id="section-2-3.15">Reverse-Path Delivery:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.16">
           <p id="section-2-3.16.1">Delivery of a reporter's analytics track on the same MoQT session that the
-reporter uses for media, so that the first collection point is the relay at
-the other end of that session.<a href="#section-2-3.16.1" class="pilcrow">¶</a></p>
+reporter uses for media, so that the first collection point is its edge relay.<a href="#section-2-3.16.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.17">Session UID:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.18">
           <p id="section-2-3.18.1">A value that the server of a MoQT session assigns and sends to the client in
 SETUP (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), which both endpoints report so that their metric sets
-for that session can be combined.<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
+for that session can be joined.<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.19">Edge Relay:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.20">
+          <p id="section-2-3.20.1">The relay at the other end of the MoQT session of a publisher or subscriber.<a href="#section-2-3.20.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.21">Upstream, Downstream:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.22">
+          <p id="section-2-3.22.1">Toward the publisher, and toward the subscribers, of the track under
+discussion.<a href="#section-2-3.22.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.23">Operator:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.24">
+          <p id="section-2-3.24.1">The party that runs a relay.<a href="#section-2-3.24.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.25">Requesting Party:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.26">
+          <p id="section-2-3.26.1">The party on whose behalf analytics about a delivery are collected, usually the
+service that publishes the content.<a href="#section-2-3.26.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.27">Join:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.28">
+          <p id="section-2-3.28.1">To relate metric sets that describe the same session, or the same delivery,
+from different reporters.<a href="#section-2-3.28.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.29">Aggregate:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.30">
+          <p id="section-2-3.30.1">To merge metric sets of the same type from several sources into one metric set
+(<a href="#aggregation" class="auto internal xref">Section 6.4</a>).<a href="#section-2-3.30.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1594,8 +1627,8 @@ measurement.<a href="#section-3.2-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-3.2-3">A Gauge definition <span class="bcp14">MAY</span> state how the member combines when metric sets are
-aggregated (<a href="#aggregation" class="auto internal xref">Section 6.4</a>), as one of <code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code>, or <code>none</code>.
+<p id="section-3.2-3">A Gauge definition <span class="bcp14">MAY</span> state how the member is aggregated (<a href="#aggregation" class="auto internal xref">Section 6.4</a>), as
+one of <code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code>, or <code>none</code>.
 A gauge that does not state a rule uses <code>mean</code>.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <p id="section-3.2-4">Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are expressed in milliseconds since the Unix epoch,
@@ -1633,9 +1666,9 @@ collector can therefore treat a change of <code>id</code> as a counter reset.<a 
         </h3>
 <p id="section-3.5-1">Metric sets refer to one another by <code>id</code>, for example an <code>inbound-track</code> set
 names its session in <code>sessionId</code>. These identifiers are scoped to the reporter
-and are not meaningful to other nodes.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+and are not meaningful to other reporters.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
 <p id="section-3.5-2">The principal operational scope is normally the track. Group and object
-identifiers are useful for local correlation and debugging, but are not
+identifiers are useful locally, for joining and debugging, but are not
 suitable as dimensions of a time series. Reporters <span class="bcp14">SHOULD</span> aggregate group- and
 object-level observations into counters or histograms, as the metric sets in
 this document do. A <code>userId</code> (<a href="#report" class="auto internal xref">Section 5</a>) is likewise not suitable as a
@@ -1681,7 +1714,7 @@ milliseconds since the Unix epoch.<a href="#section-4-2.6.1" class="pilcrow">¶<
 <code>sources</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-4-2.8">
           <p id="section-4-2.8.1">Attribute. Present only in an aggregated metric set (<a href="#aggregation" class="auto internal xref">Section 6.4</a>), where
-it gives the number of metric sets that were combined.<a href="#section-4-2.8.1" class="pilcrow">¶</a></p>
+it gives the number of metric sets that were aggregated.<a href="#section-4-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-4-2.9">
@@ -2912,8 +2945,8 @@ signaling defined in <span>[<a href="#MSF" class="cite xref">MSF</a>]</span>.<a 
 <p id="section-6.2-1">A reporter publishes its analytics track to a collection point. The collection
 point can be the edge relay to which the reporter is connected, a relay further
 upstream, an origin, or a dedicated collector. The analytics track format
-(<a href="#analytics-tracks" class="auto internal xref">Section 6.1</a>), the Metric Report (<a href="#report" class="auto internal xref">Section 5</a>), and correlation
-(<a href="#correlation" class="auto internal xref">Section 7</a>) are the same at every collection point. Only the endpoint
+(<a href="#analytics-tracks" class="auto internal xref">Section 6.1</a>), the Metric Report (<a href="#report" class="auto internal xref">Section 5</a>), and joining
+(<a href="#joining" class="auto internal xref">Section 7</a>) are the same at every collection point. Only the endpoint
 differs, and it is selected by the catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>), by configuration
 (<a href="#configured" class="auto internal xref">Section 6.7</a>), or by redirection (<a href="#redirection" class="auto internal xref">Section 6.5</a>).<a href="#section-6.2-1" class="pilcrow">¶</a></p>
 </section>
@@ -2928,13 +2961,12 @@ MoQT session that it uses for media. For a subscriber, reports then travel
 toward the publisher along the reverse of the media delivery path, and the first
 collection point is the edge relay that serves the subscriber. For a publisher,
 the first collection point is the relay that receives its media.<a href="#section-6.3-1" class="pilcrow">¶</a></p>
-<p id="section-6.3-2">The edge relay is often the best first-hop collection point. It already
-terminates the reporter's session, so it can combine the reporter's metric sets
-with its own measurements of that session without any additional signaling
-(<a href="#correlation" class="auto internal xref">Section 7</a>). It can also aggregate reports from many reporters before
+<p id="section-6.3-2">The edge relay is often the best first collection point. It already terminates
+the reporter's session, so it can join the reporter's metric sets with its own
+measurements of that session without any additional signaling (<a href="#joining" class="auto internal xref">Section 7</a>). It can also aggregate reports from many reporters before
 sending them upstream, which reduces the volume of analytics leaving the edge.<a href="#section-6.3-2" class="pilcrow">¶</a></p>
 <p id="section-6.3-3">These benefits depend on the relay being trusted with the reports. A relay <span class="bcp14">MUST NOT</span> read, aggregate, or export the Metric Reports of other reporters unless it is
-operated by, or on behalf of, the party that requested them, for example the
+operated by, or on behalf of, the requesting party, for example the
 service provider that publishes the content or a provider that collects metrics
 on that publisher's behalf. Other relays forward analytics tracks without
 reading them.<a href="#section-6.3-3" class="pilcrow">¶</a></p>
@@ -2951,7 +2983,7 @@ them.<a href="#section-6.3-5.2.1" class="pilcrow">¶</a></p>
           <dd class="break"></dd>
 <dt id="section-6.3-5.3">Aggregate:</dt>
           <dd style="margin-left: 1.5em" id="section-6.3-5.4">
-            <p id="section-6.3-5.4.1">The relay consumes the reports, combines them with its own metric sets, and
+            <p id="section-6.3-5.4.1">The relay consumes the reports, joins them with its own metric sets, and
 publishes the result on its own analytics track (<a href="#aggregation" class="auto internal xref">Section 6.4</a>). The relay
 <span class="bcp14">MAY</span> also forward the original reports.<a href="#section-6.3-5.4.1" class="pilcrow">¶</a></p>
 </dd>
@@ -2963,8 +2995,7 @@ publishes the result on its own analytics track (<a href="#aggregation" class="a
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-6.3-6">When the edge relay is not operated by or on behalf of the party requesting
-analytics, or is otherwise not a suitable collection point, the reporter
+<p id="section-6.3-6">When the edge relay is not operated by or on behalf of the requesting party, or is otherwise not a suitable collection point, the reporter
 delivers its reports to another collection point, identified by a catalog
 <code>connectionUri</code> or by configuration. The mechanisms in this document apply in
 the same way, and are equally useful, at that collection point.<a href="#section-6.3-6" class="pilcrow">¶</a></p>
@@ -2975,11 +3006,11 @@ the same way, and are equally useful, at that collection point.<a href="#section
         <h3 id="name-relay-aggregation">
 <a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-relay-aggregation" class="section-name selfRef">Relay Aggregation</a>
         </h3>
-<p id="section-6.4-1">A relay that is a collection point can combine metric sets of the same type from
+<p id="section-6.4-1">A relay that is a collection point can aggregate metric sets of the same type from
 several reporters, for example all <code>playback</code> sets for one track, into a single
 metric set that it reports under its own reporter <code>id</code>. <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span> defines
-how each value type is combined, and when a relay may do so. Each gauge is combined
-by the rule that its definition states (<a href="#types" class="auto internal xref">Section 3.2</a>).<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+how each value type is aggregated, and when a relay may do so. Each gauge is
+aggregated by the rule that its definition states (<a href="#types" class="auto internal xref">Section 3.2</a>).<a href="#section-6.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="redirection">
@@ -3125,15 +3156,15 @@ upstream relay receives the analytics tracks forwarded by every relay below it.<
 </div>
 </section>
 </div>
-<div id="correlation">
+<div id="joining">
 <section id="section-7">
-      <h2 id="name-combining-reports">
-<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-combining-reports" class="section-name selfRef">Combining Reports</a>
+      <h2 id="name-joining-reports">
+<a href="#section-7" class="section-number selfRef">7. </a><a href="#name-joining-reports" class="section-name selfRef">Joining Reports</a>
       </h2>
-<p id="section-7-1">Complete observability of a MoQT delivery combines metric sets from several
+<p id="section-7-1">Complete observability of a MoQT delivery joins metric sets from several
 reporters. A subscriber observes playback and the last hop, each relay observes
 its own sessions and cache, and a publisher observes encoding and the first
-hop. Because all reporters use the same data model, a collector can combine
+hop. Because all reporters use the same data model, a collector can join
 their metric sets, provided that it can determine which metric sets describe the
 same MoQT session.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <p id="section-7-2">Both endpoints of a session can report a <code>session</code> set for it. Their metric sets
@@ -3144,7 +3175,7 @@ are joined in one of the following ways:<a href="#section-7-2" class="pilcrow">�
           <p id="section-7-3.2.1">When a reporter uses reverse-path delivery (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>), the
 collection point at the other end of the session knows the session on which
 the reports arrive. It records the reporter's <code>id</code> in the <code>peerReporterId</code>
-member of its own <code>session</code> set, and an aggregating relay can combine the
+member of its own <code>session</code> set, and an aggregating relay can join the
 metric sets directly.<a href="#section-7-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
@@ -3167,10 +3198,10 @@ inferred, and <span class="bcp14">SHOULD NOT</span> make it when more than one s
 <p id="section-7-5">A relay relates its downstream and upstream sessions through the tracks that it
 forwards, as described by its <code>inbound-track</code> and <code>outbound-track</code> sets. A
 collector can therefore follow a track from publisher to subscriber across the
-correlated sessions along its path.<a href="#section-7-5" class="pilcrow">¶</a></p>
+joined sessions along its path.<a href="#section-7-5" class="pilcrow">¶</a></p>
 <p id="section-7-6">Joining metric sets by time also requires that reporters' clocks are
 synchronized. Collectors <span class="bcp14">SHOULD</span> allow for clock differences between reporters
-when combining their metric sets. A collector can estimate the difference for a
+when joining their metric sets. A collector can estimate the difference for a
 reporter by comparing <code>generatedAt</code> with the time at which its reports arrive.<a href="#section-7-6" class="pilcrow">¶</a></p>
 <div id="passing-on">
 <section id="section-7.1">
@@ -3215,7 +3246,7 @@ one ignores it.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
 <p id="section-7.2-3">Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
 a JSON number, because some JSON implementations cannot represent every 64-bit
 integer exactly. Random 64-bit values are enough to tell sessions apart where
-reports are combined: a collision becomes likely only after billions of
+reports are joined: a collision becomes likely only after billions of
 sessions, and a join also matches the relay and the time of the session.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
 <p id="section-7.2-4">A client that receives the option <span class="bcp14">SHOULD</span> report its value in the <code>sessionUid</code>
 member of its <code>session</code> set for the session, and the server reports the same
@@ -3258,7 +3289,7 @@ key, with the key exported as a label named after the key field, for example
 histograms. Identifying attributes such as <code>kind</code> or <code>trackName</code> <span class="bcp14">MAY</span> be exported
 as labels, subject to the guidance in <a href="#cardinality" class="auto internal xref">Section 3.5</a>.<a href="#section-8-3" class="pilcrow">¶</a></p>
 <p id="section-8-4">qlog <span>[<a href="#MOQ-QLOG" class="cite xref">MOQ-QLOG</a>]</span> is better suited than metric sets for event traces and
-protocol debugging. An implementation <span class="bcp14">MAY</span> correlate metric sets with qlog
+protocol debugging. An implementation <span class="bcp14">MAY</span> join metric sets with qlog
 events using a session identifier. Web browsers do not make qlog events available to
 applications, so a subscriber in a browser cannot supply them. The qlog of the relay
 or publisher at the other end of its session describes the same connection.<a href="#section-8-4" class="pilcrow">¶</a></p>
@@ -3512,38 +3543,6 @@ following correspondence is informative:<a href="#section-9.3-1" class="pilcrow"
                 <code>transport.availableBitrate</code>
 </td>
             </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMSD <code>rd</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">response delay</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>relay.processingTime</code> <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>
-</td>
-            </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMSD <code>ht</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">held time</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>relay.heldTime</code> <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>
-</td>
-            </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMSD <code>at</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">availability time</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>relay.availabilityTime</code> <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>
-</td>
-            </tr>
-            <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMSD <code>du</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">duress</td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>relay.duress</code> <span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span>
-</td>
-            </tr>
           </tbody>
         </table>
 <p id="section-9.3-3">CMCD measured throughput is a client measurement of achieved throughput,
@@ -3778,7 +3777,7 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <dd class="break"></dd>
 <dt id="RELAY-ANALYTICS">[RELAY-ANALYTICS]</dt>
         <dd>
-<span class="refAuthor">Marzot, G.</span>, <span class="refTitle">"Relay Analytics and Diagnostics for Media over QUIC Transport"</span>, <span>&lt;<a href="https://github.com/gmarzot/draft-marzot-moq-relay-analytics">https://github.com/gmarzot/draft-marzot-moq-relay-analytics</a>&gt;</span>. </dd>
+<span class="refAuthor">Marzot, G.</span>, <span class="refTitle">"Relay Analytics for Media over QUIC Transport"</span>, <span>&lt;<a href="https://github.com/gmarzot/draft-marzot-moq-relay-analytics">https://github.com/gmarzot/draft-marzot-moq-relay-analytics</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9000">[RFC9000]</dt>
         <dd>
