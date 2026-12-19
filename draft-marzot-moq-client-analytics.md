@@ -421,8 +421,9 @@ both kinds, and its role in the session is in its `session` set.
 : Attribute. The `id` of the `transport` set for this session.
 
 `version`:
-: Attribute. The negotiated MoQT version, as the protocol identifier that the
-  endpoints negotiated ({{MOQT}}), for example `moqt-18`.
+: Attribute. The negotiated MoQT version ({{MOQT}}). A version defined by an
+  Internet-Draft is given as `draft-` and the number of that draft, for example
+  `draft-18`.
 
 `binding`:
 : Attribute. `quic` or `webtransport`.
