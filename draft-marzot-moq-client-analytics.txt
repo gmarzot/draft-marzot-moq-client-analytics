@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 19 June 2027                                      Cisco Systems
-                                                        16 December 2026
+Expires: 22 June 2027                                      Cisco Systems
+                                                        19 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -59,7 +59,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 19 June 2027.
+   This Internet-Draft will expire on 22 June 2027.
 
 Copyright Notice
 
@@ -433,9 +433,9 @@ Table of Contents
    transportId:  Attribute.  The id of the transport set for this
       session.
 
-   version:  Attribute.  The negotiated MoQT version, as the protocol
-      identifier that the endpoints negotiated ([MOQT]), for example
-      moqt-18.
+   version:  Attribute.  The negotiated MoQT version ([MOQT]).  A
+      version defined by an Internet-Draft is given as draft- and the
+      number of that draft, for example draft-18.
 
    binding:  Attribute. quic or webtransport.
 
