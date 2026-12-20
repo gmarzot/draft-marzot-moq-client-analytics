@@ -360,11 +360,10 @@ dimension of a time series, and track namespaces and names can have high
 cardinality across a deployment.
 
 A collector identifies the publication and the track that a metric set describes
-by `namespace` and `trackName` ({{analytics-namespace}}). A reporter SHOULD
-include both in the metric sets that define them. A reporter MAY omit them, and
-identify a track only by the `id` of its metric set, when the collector already
-knows the association or when policy does not permit reporting the names, which
-can reveal content and viewing behavior.
+by `namespace` and `trackName` ({{analytics-namespace}}). A reporter MUST include
+both in each metric set that describes one track, and `namespace` in a set that
+describes a track namespace. Only an aggregated metric set leaves out those that
+differ among its sources ({{aggregation}}).
 
 The `namespace` is the Track Namespace of the track itself. A subscriber reports
 it also when the catalog does not state it in the track object, so that the track
@@ -1826,11 +1825,14 @@ A reporter `id` SHOULD NOT be derived from a stable hardware identifier, such as
 network interface hardware address, and subscribers SHOULD use a reporter `id`
 that is not linkable across runs of the application unless the user has agreed
 otherwise. A reporter keeps its `id` while it runs ({{reporter-id}}), so the
-reports of one run are linkable, also across the sessions to which it moves. Track
-namespaces and names reveal what a user watches, and a reporter omits them where
-policy does not permit reporting them ({{cardinality}}). Collectors SHOULD
-aggregate subscriber metrics where individual detail is not needed, and SHOULD
-document retention policies for subscriber metrics.
+reports of one run are linkable, also across the sessions to which it moves.
+Collectors SHOULD aggregate subscriber metrics where individual detail is not
+needed, and SHOULD document retention policies for subscriber metrics.
+
+Track namespaces and names reveal what a user watches. They reach only the
+recipients of the reports, which already know them or which the user chose: the
+service that publishes the content, the operator of a relay that carries the
+track, or a collector that the reporter's configuration names ({{cardinality}}).
 
 A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
 NOT include one unless its application or configuration supplies it, and
