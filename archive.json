@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-17T05:23:17.233789+00:00",
+  "timestamp": "2026-12-20T04:29:16.764982+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -778,24 +778,26 @@
       "id": "PR_kwDOUtX1cM8AAAABXdEY_g",
       "title": "Give the session's MoQT version as draft-NN",
       "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/25",
-      "state": "OPEN",
+      "state": "MERGED",
       "author": "gmarzot",
       "authorAssociation": "OWNER",
       "assignees": [],
       "labels": [],
       "body": "The `version` member of the `session` set names the MoQT version, for example `draft-18`. It was defined as the ALPN value (`moqt-18`), which is an identifier for version negotiation, and which drafts before -15 do not carry.\n\nNo change to the CDDL: the member is a text string.\n\n**Verification:** builds with kramdown-rfc and xml2rfc in the i-d-template container without errors.",
       "createdAt": "2026-12-16T16:05:14Z",
-      "updatedAt": "2026-12-16T16:05:14Z",
+      "updatedAt": "2026-12-19T23:05:23Z",
       "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
       "baseRefName": "main",
       "baseRefOid": "a3bc3dd38f08e0596063ecc57f09ace90ff7244e",
       "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
       "headRefName": "gmarzot-moqt-version",
       "headRefOid": "b759b863befe265a5009926597a4f75f6ed14a12",
-      "closedAt": null,
-      "mergedAt": null,
-      "mergedBy": null,
-      "mergeCommit": null,
+      "closedAt": "2026-12-19T23:05:21Z",
+      "mergedAt": "2026-12-19T23:05:21Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "629591380302716bc28673cf592d48d4a33b019c"
+      },
       "comments": [],
       "reviews": []
     }
