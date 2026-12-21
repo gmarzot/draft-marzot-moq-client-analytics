@@ -177,8 +177,8 @@ Delivery ({{delivery}}):
   integration with the MSF and CMSF catalog, reverse-path delivery to and
   aggregation at relays, delivery to other collection points, and redirection
   between them. A session-level track carries reports between the two
-  endpoints of a session, and the server's guidance on where the client
-  delivers its reports.
+  endpoints of a session, and the server's guidance on the reports that it asks
+  for.
 
 Joining ({{joining}}):
 : Means of joining metric sets from subscribers, relays, and publishers that
@@ -237,8 +237,8 @@ Session-Level Analytics Track:
 
 Guidance:
 : A request that the server of a MoQT session gives its client on its
-  session-level analytics track, saying where and how the client delivers its
-  Metric Reports ({{guidance}}).
+  session-level analytics track, saying which Metric Reports the server asks for
+  and where ({{guidance}}).
 
 Session UID:
 : A value that the server of a MoQT session assigns and sends to the client, in
@@ -445,6 +445,10 @@ both kinds, and its role in the session is in its `session` set.
 : Gauge, seconds. Time from the start of the connection to completion of the
   MoQT session setup.
 
+`startedAt`:
+: Attribute. The time at which the MoQT session setup completed, in milliseconds
+  since the Unix epoch.
+
 `goawayCount`:
 : Counter. GOAWAY messages received.
 
@@ -455,6 +459,10 @@ both kinds, and its role in the session is in its `session` set.
 `peerReporterId`:
 : Attribute. The reporter `id` of the peer, when known, for example from an
   analytics track that the peer publishes on this session.
+
+`errorCode`, `reason`:
+: Attribute. The error code with which the session was closed ({{MOQT}}), and a
+  short reason phrase. Reported only in a set with `ended` set to `true`.
 
 ## requests
 
@@ -674,8 +682,10 @@ subscriber on one session: the reporter receives its objects.
 `state`:
 : Attribute. One of `pending`, `active`, `done`, or `error`.
 
-`forward`:
-: Attribute, boolean. Whether the Forward State of the subscription is 1.
+`paused`:
+: Attribute, boolean. Whether the subscription is paused, as its PAUSED parameter
+  gives ({{MOQT}}). With a version of {{MOQT}} that has a Forward State instead,
+  `true` when the Forward State is 0.
 
 `priority`:
 : Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
@@ -688,9 +698,21 @@ subscriber on one session: the reporter receives its objects.
 : Histogram, seconds. Time from sending the subscription request to receiving
   its response.
 
+`firstObjectTime`:
+: Gauge, seconds. Time from the response that established the subscription to the
+  first object sent or received on it.
+
+`totalPauseTime`:
+: Counter, seconds. Time during which the subscription was paused.
+
 `repairRequestCount`:
 : Counter. FETCH requests issued to recover objects missing from this
   subscription.
+
+`errorCode`, `reason`:
+: Attribute. The error code of the PUBLISH_DONE or REQUEST_ERROR that ended the
+  subscription ({{MOQT}}), and a short reason phrase. Reported only in a set with
+  `ended` set to `true`.
 
 ## media-source
 
@@ -1022,7 +1044,7 @@ values, so that a report converts between encodings without loss.
 
 ## Example {#example}
 
-The following JSON Metric Report contains three metric sets from an endpoint
+The following JSON Metric Report contains five metric sets from an endpoint
 that receives and plays one track:
 
 ~~~ json
@@ -1033,9 +1055,23 @@ that receives and plays one track:
   "sequence": 42,
   "sets": [
     {
-      "type": "transport",
-      "id": "T1",
+      "type": "session",
+      "id": "session:1",
       "timestamp": 1790438400200,
+      "role": "client",
+      "transportId": "transport:1",
+      "version": "draft-18",
+      "binding": "quic",
+      "state": "established",
+      "setupTime": 0.084,
+      "startedAt": 1790438220500,
+      "sessionUid": "5c0f6e2a9d41b837"
+    },
+    {
+      "type": "transport",
+      "id": "transport:1",
+      "timestamp": 1790438400200,
+      "sessionId": "session:1",
       "bytesReceived": 48213377,
       "packetsLost": 112,
       "smoothedRtt": 0.031,
@@ -1043,9 +1079,11 @@ that receives and plays one track:
     },
     {
       "type": "inbound-track",
-      "id": "IT1",
+      "id": "inbound-track:1:video",
       "timestamp": 1790438400200,
+      "namespace": ["example.com", "live"],
       "trackName": "video",
+      "sessionId": "session:1",
       "deliveryMode": "subgroup",
       "objectsReceived": 5412,
       "objectsLost": 3,
@@ -1058,10 +1096,23 @@ that receives and plays one track:
       }
     },
     {
-      "type": "playback",
-      "id": "P1",
+      "type": "subscription",
+      "id": "subscription:1:2",
       "timestamp": 1790438400200,
-      "trackIds": ["IT1"],
+      "namespace": ["example.com", "live"],
+      "trackName": "video",
+      "sessionId": "session:1",
+      "trackId": "inbound-track:1:video",
+      "requestId": 2,
+      "state": "active",
+      "paused": false,
+      "firstObjectTime": 0.046
+    },
+    {
+      "type": "playback",
+      "id": "playback:1",
+      "timestamp": 1790438400200,
+      "trackIds": ["inbound-track:1:video"],
       "state": "playing",
       "bufferLevel": 1.35,
       "liveLatency": 2.1,
@@ -1157,9 +1208,9 @@ Redirect:
 
 When the edge relay is not operated by or on behalf of the requesting party, or is
 otherwise not a suitable collection point, the reporter delivers its reports to
-another collection point, identified by a catalog `connectionURI`, by
-configuration, or by guidance from the edge relay ({{guidance}}). The
-mechanisms in this document apply in the same way at that collection point.
+another collection point, identified by a catalog `connectionURI` or by
+configuration. The mechanisms in this document apply in the same way at that
+collection point.
 
 ## Aggregation {#aggregation}
 
@@ -1208,9 +1259,6 @@ delivery to another collection point:
   leaves the reporter's media on the session unaffected.
 * A server moves an entire session, including its analytics tracks, by sending
   GOAWAY on the control stream.
-* A server moves the analytics tracks that the client publishes on the session,
-  or stops them, before or after they are published, with guidance on its
-  session-level analytics track ({{guidance}}).
 
 A reporter treats the new collection point in the same way as the original one.
 It keeps its reporter `id`, continues `sequence`, and does not resend reports that
@@ -1383,8 +1431,7 @@ The track carries Metric Reports in the JSON encoding ({{encodings}}), mapped to
 Groups and Objects as for other analytics tracks ({{analytics-tracks}}). The
 endpoint that serves the track:
 
-* sends reports only while the subscription is established and its forward
-  state allows it;
+* sends reports only while the subscription is established and not paused;
 * SHOULD use the publisher priority 255, the lowest, so that reports yield to
   media; and
 * MAY end the track at any time with PUBLISH_DONE.
@@ -1456,27 +1503,21 @@ requesting party.
 
 A server MAY give guidance in the `guidance` field of its reports on its
 session-level analytics track ({{report}}). Guidance is the request of the
-server's operator for this session. It tells the client where the server wants
-the analytics tracks that the client would publish on the session, and which
-reports the server asks for. A reporter MUST NOT include `guidance` in other
-reports, and a receiver ignores it there.
+server's operator for this session. It tells the client which reports the server
+asks for, and where the server wants them. A reporter MUST NOT include
+`guidance` in other reports, and a receiver ignores it there.
 
 The `guidance` map has the following fields, each OPTIONAL:
 
-`delivery`:
-: Where the client delivers the analytics tracks that it would publish on this
-  session: `session` for on this session, `collector` for at the collection
-  point that `connectionURI` names, or `none` for at neither. The default is
-  `session`.
-
 `connectionURI`:
-: The URI of the collection point. A server that sets `delivery` to `collector`
-  MUST include it.
+: The URI of a collection point at which the server asks for the client's
+  reports.
 
 `namespace`, `trackName`:
-: The Track Namespace, as a list of strings, and the Track Name of an analytics
-  track on which the server asks for the client's reports at the collection
-  point ({{analytics-namespace}}). Present only with `collector`.
+: The Track Namespace, as a list of strings, and the Track Name of the analytics
+  track on which the server asks for the client's reports at that collection
+  point ({{analytics-namespace}}). Present only with `connectionURI`, and a server
+  that gives `connectionURI` MUST give both.
 
 `authInfo`:
 : The authorization for publishing that track, as for the field of the same name
@@ -1488,7 +1529,6 @@ The `guidance` map has the following fields, each OPTIONAL:
 
 ~~~ json
 "guidance": {
-  "delivery": "collector",
   "connectionURI": "moqt://collector.example.net:4443",
   "namespace": ["analytics", "edge7", "%reporterId%"],
   "trackName": "analytics",
@@ -1502,39 +1542,23 @@ The `guidance` map has the following fields, each OPTIONAL:
 {: title="Guidance in a Metric Report"}
 
 The server asks for the client's reports by subscribing to the client's
-session-level analytics track ({{client-reports}}), by giving `namespace` and
-`trackName` with `collector`, or both. In the second case, the client publishes
+session-level analytics track ({{client-reports}}), by giving `connectionURI`,
+`namespace`, and `trackName`, or both. In the second case, the client publishes
 that track at the collection point, and establishes a MoQT session to it if
 needed, as for reporter-configured delivery ({{configured}}).
 
-`delivery` applies to the analytics tracks that the client delivers on this
-session by reverse-path delivery ({{reverse-path}}), for example for a catalog
-without `connectionURI`. It does not apply to the client's session-level
-analytics track, which the server asks for by subscribing.
-
-* With `session`, the client publishes them on this session.
-* With `collector`, the client publishes them at the collection point instead,
-  each with the namespace, name, and authorization that its own request gives,
-  as after a Redirect ({{redirection}}).
-* With `none`, the client does not publish them, and ends those that it already
-  publishes on this session.
-
-Guidance does not apply to analytics tracks that the client delivers to other
-collection points, for example at the `connectionURI` of a catalog. Each server
+Guidance applies only to the reports that the server asks for. It does not
+change the analytics tracks that the client delivers for other requests, such as
+a catalog's, whether on this session or at other collection points. Each server
 guides only the session on which it serves the track.
 
-Each `guidance` map replaces the one before it, and a field absent from it takes
-its default. A server that gives guidance includes it in every report in which
-it includes every current metric set ({{complete}}), and in the first report
-after the guidance changes. A report without `guidance` leaves the guidance in
-effect unchanged. The latest guidance received is in effect until the session
-ends. When it changes, the client moves its analytics tracks accordingly. As
-after a Redirect, it does not resend reports that it has already delivered, and
-`sequence` continues.
-
-A client that subscribes to the server's track MAY wait for its first report
-before it publishes analytics tracks on the session, so that guidance does not
-move a track that the client has just published.
+Each `guidance` map replaces the one before it. A server that gives guidance
+includes it in every report in which it includes every current metric set
+({{complete}}), and in the first report after the guidance changes. A report
+without `guidance` leaves the guidance in effect unchanged. The latest guidance
+received is in effect until the session ends. When it changes, the client moves
+the track that guidance asks for accordingly. As after a Redirect, it does not
+resend reports that it has already delivered, and `sequence` continues.
 
 Guidance does not enable reporting, and does not widen the metric sets that the
 client's configuration permits. A client honors the server's requests only when
@@ -1549,10 +1573,6 @@ operator; and its own configuration. They are separate requests, each with its
 own requesting party. The client honors each one that its configuration allows,
 with the metric sets and the interval that each one asks for, and none of them
 cancels another.
-
-The only interaction between them is the one that `delivery` gives: guidance
-decides whether the analytics tracks that would use reverse-path delivery on the
-session are delivered there, at another collection point, or not at all.
 
 The client's configuration prevails over every request. It can limit the
 collection points to which the client delivers reports. A client that a catalog
@@ -1704,7 +1724,8 @@ The following members differ from their WebRTC counterparts:
 * `pauseCount` and `totalPauseTime` of a `playback` set count pauses that the
   user or the application requested, whereas `pauseCount` and
   `totalPausesDuration` of `inbound-rtp` count intervals of more than five
-  seconds without a rendered video frame; and
+  seconds without a rendered video frame. `totalPauseTime` of a `subscription`
+  set counts the time that the MoQT subscription was paused; and
 * RTP `jitter` is not equivalent to object `interarrival` in an
   `inbound-track` set.
 
@@ -1793,10 +1814,9 @@ A `connectionURI` in guidance ({{guidance}}) also directs a client to another
 endpoint. A client MUST NOT follow a `connectionURI` from guidance that it did
 not receive from the server of an authenticated MoQT session. Tokens in guidance
 SHOULD be scoped to the analytics track and have a short lifetime. Guidance lets
-a server move the analytics tracks that the client publishes on its session to
-another collection point, or stop them, as a Redirect or a refusal can. It gives
-the server no control over analytics tracks that the client delivers to other
-collection points, and does not enable reporting.
+a server ask for reports at another collection point, as a catalog can. It gives
+the server no control over analytics tracks that the client delivers for other
+requests, and does not enable reporting.
 
 Collectors and relays SHOULD limit the size and rate of Metric Reports and the
 number of distinct metric sets accepted from each reporter, to limit resource
@@ -1997,9 +2017,8 @@ reporter-location = {
 
 ; Only on the server's session-level analytics track
 guidance = {
-  ? delivery: "session" / "collector" / "none",
   ? connectionURI: tstr,
-  track-ref,                       ; with "collector" only
+  track-ref,                       ; with connectionURI only
   ? authInfo: { * tstr => any },   ; as in an MSF track object
   ? metricSets: [+ tstr],
   ? reportInterval: uint,          ; milliseconds
@@ -2064,9 +2083,12 @@ session-set = {
   ? binding: "quic" / "webtransport",
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
+  ? startedAt: timestamp,
   ? goawayCount: counter,
   ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
+  ? errorCode: uint,               ; with "ended" only
+  ? reason: tstr,                  ; with "ended" only
   * $$session-members,
   * ext-key => any,
 }
@@ -2160,11 +2182,15 @@ subscription-set = {
   ? trackId: tstr,
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
-  ? forward: bool,
+  ? paused: bool,
   ? priority: priority,
   ? groupOrder: "ascending" / "descending",
   ? responseTime: histogram,
+  ? firstObjectTime: seconds,
+  ? totalPauseTime: seconds,
   ? repairRequestCount: counter,
+  ? errorCode: uint,               ; with "ended" only
+  ? reason: tstr,                  ; with "ended" only
   * $$subscription-members,
   * ext-key => any,
 }
