@@ -129,7 +129,9 @@ one reporter; it is specified in CDDL and has a JSON encoding. Reports are
 published on MoQT tracks, as requested by a MOQT Streaming Format (MSF) catalog or
 by configuration, to a relay on the session that carries the media or to another
 collection point. A Setup Option carries a session identifier with which the
-reports of both endpoints of a session can be joined.
+reports of both endpoints of a session can be joined. On a session-level track,
+the two endpoints of a session send each other reports about that session, and
+the server tells the client where to deliver its reports.
 
 --- middle
 
@@ -174,22 +176,22 @@ Delivery ({{delivery}}):
 : A mapping of Metric Reports onto the objects of a MoQT analytics track,
   integration with the MSF and CMSF catalog, reverse-path delivery to and
   aggregation at relays, delivery to other collection points, and redirection
-  between them.
+  between them. A session-level track carries reports between the two
+  endpoints of a session, and the server's guidance on the reports that it asks
+  for.
 
 Joining ({{joining}}):
 : Means of joining metric sets from subscribers, relays, and publishers that
   describe the same MoQT session.
-
-Metric sets can also be exported to OpenMetrics {{OPENMETRICS}} or OpenTelemetry
-{{OTEL}}, independently of their delivery over MoQT, using the naming rule in
-{{export}}.
 
 ## Non-Goals
 
 This document does not define how a subscriber plays media, a replacement for QUIC
 congestion-control feedback, or per-object delivery feedback such as that defined
 in {{MOQFEEDBACK}}. It does not require a reporter to report every metric set or
-member.
+member. It does not define how metric sets are exported to other monitoring
+systems, or the records that implementations keep of their own operation, such as
+access logs ({{export}}).
 
 
 # Conventions and Definitions
@@ -229,10 +231,19 @@ Reverse-Path Delivery:
 : Delivery of a reporter's analytics track on the same MoQT session that the
   reporter uses for media, so that the first collection point is its edge relay.
 
+Session-Level Analytics Track:
+: A session-level track ({{MOQT}}) on which one endpoint of a MoQT session sends
+  the other Metric Reports about that session ({{session-track}}).
+
+Guidance:
+: A request that the server of a MoQT session gives its client on its
+  session-level analytics track, saying which Metric Reports the server asks for
+  and where ({{guidance}}).
+
 Session UID:
-: A value that the server of a MoQT session assigns and sends to the client in
-  SETUP ({{session-uid}}), which both endpoints report so that their metric sets
-  for that session can be joined.
+: A value that the server of a MoQT session assigns and sends to the client, in
+  SETUP ({{session-uid}}) or on its session-level analytics track, which both
+  endpoints report so that their metric sets for that session can be joined.
 
 Edge Relay:
 : The relay at the other end of the MoQT session of a publisher or subscriber.
@@ -349,11 +360,10 @@ dimension of a time series, and track namespaces and names can have high
 cardinality across a deployment.
 
 A collector identifies the publication and the track that a metric set describes
-by `namespace` and `trackName` ({{analytics-namespace}}). A reporter SHOULD
-include both in the metric sets that define them. A reporter MAY omit them, and
-identify a track only by the `id` of its metric set, when the collector already
-knows the association or when policy does not permit reporting the names, which
-can reveal content and viewing behavior.
+by `namespace` and `trackName` ({{analytics-namespace}}). A reporter MUST include
+both in each metric set that describes one track, and `namespace` in a set that
+describes a track namespace. Only an aggregated metric set leaves out those that
+differ among its sources ({{aggregation}}).
 
 The `namespace` is the Track Namespace of the track itself. A subscriber reports
 it also when the catalog does not state it in the track object, so that the track
@@ -435,7 +445,11 @@ both kinds, and its role in the session is in its `session` set.
 : Gauge, seconds. Time from the start of the connection to completion of the
   MoQT session setup.
 
-`goawaysReceived`:
+`startedAt`:
+: Attribute. The time at which the MoQT session setup completed, in milliseconds
+  since the Unix epoch.
+
+`goawayCount`:
 : Counter. GOAWAY messages received.
 
 `sessionUid`:
@@ -445,6 +459,10 @@ both kinds, and its role in the session is in its `session` set.
 `peerReporterId`:
 : Attribute. The reporter `id` of the peer, when known, for example from an
   analytics track that the peer publishes on this session.
+
+`errorCode`, `reason`:
+: Attribute. The error code with which the session was closed ({{MOQT}}), and a
+  short reason phrase. Reported only in a set with `ended` set to `true`.
 
 ## requests
 
@@ -512,7 +530,7 @@ WebTransport API.
 : Gauge, seconds. The latest_rtt, min_rtt, smoothed_rtt, and rttvar values.
   `minRtt` is aggregated with `min`; the others use `mean`.
 
-`cwnd`:
+`congestionWindow`:
 : Gauge, bytes. The congestion window.
 
 `bytesInFlight`:
@@ -522,16 +540,16 @@ WebTransport API.
 : Gauge, bits per second. The sending rate the congestion controller estimates
   is available.
 
-`cwndBlockedTime`:
+`totalCongestionBlockedTime`:
 : Counter, seconds. Time during which sending was blocked by congestion control.
 
-`flowBlockedTime`:
+`totalFlowBlockedTime`:
 : Counter, seconds. Time during which sending was blocked by flow control.
 
 `streamsOpened`:
 : Counter. Streams opened.
 
-`streamsActive`:
+`activeStreams`:
 : Gauge. Streams currently open. Aggregated with `sum`.
 
 `datagramsSent`, `datagramsReceived`:
@@ -605,7 +623,7 @@ subscriber on one session: the reporter receives its objects.
 
 `objectsReceived`:
 : Counter. Distinct objects received. An object received again is counted only in
-  `duplicates`.
+  `duplicateCount`.
 
 `bytesReceived`:
 : Counter, bytes. Object payload bytes of the objects counted in `objectsReceived`.
@@ -627,7 +645,7 @@ subscriber on one session: the reporter receives its objects.
 `objectsLate`:
 : Counter. Objects received after the reporter counted them in `objectsLost`.
 
-`duplicates`:
+`duplicateCount`:
 : Counter. Times that an object was received again after its first receipt.
 
 `streamsReset`:
@@ -664,8 +682,10 @@ subscriber on one session: the reporter receives its objects.
 `state`:
 : Attribute. One of `pending`, `active`, `done`, or `error`.
 
-`forward`:
-: Attribute, boolean. Whether the Forward State of the subscription is 1.
+`paused`:
+: Attribute, boolean. Whether the subscription is paused, as its PAUSED parameter
+  gives ({{MOQT}}). With a version of {{MOQT}} that has a Forward State instead,
+  `true` when the Forward State is 0.
 
 `priority`:
 : Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
@@ -678,9 +698,21 @@ subscriber on one session: the reporter receives its objects.
 : Histogram, seconds. Time from sending the subscription request to receiving
   its response.
 
-`repairRequests`:
+`firstObjectTime`:
+: Gauge, seconds. Time from the response that established the subscription to the
+  first object sent or received on it.
+
+`totalPauseTime`:
+: Counter, seconds. Time during which the subscription was paused.
+
+`repairRequestCount`:
 : Counter. FETCH requests issued to recover objects missing from this
   subscription.
+
+`errorCode`, `reason`:
+: Attribute. The error code of the PUBLISH_DONE or REQUEST_ERROR that ended the
+  subscription ({{MOQT}}), and a short reason phrase. Reported only in a set with
+  `ended` set to `true`.
 
 ## media-source
 
@@ -712,7 +744,7 @@ member shares a name with a member of the WebRTC `outbound-rtp` or
 `keyFrameInterval`:
 : Gauge, seconds. Time between key frames.
 
-`width`, `height`:
+`frameWidth`, `frameHeight`:
 : Gauge, pixels. The encoded frame dimensions. Aggregated with `max`.
 
 `totalEncodeTime`:
@@ -722,7 +754,8 @@ member shares a name with a member of the WebRTC `outbound-rtp` or
 
 An `inbound-media` set describes the input to a decoder at a subscriber. Where a
 member shares a name with a member of the WebRTC `inbound-rtp` statistics
-{{WEBRTC-STATS}}, it has the same definition.
+{{WEBRTC-STATS}}, it has the same definition, except for `jitter`
+({{webrtc-stats}}).
 
 `trackId`:
 : Attribute. The `id` of the `inbound-track` set carrying this media.
@@ -760,10 +793,11 @@ member shares a name with a member of the WebRTC `inbound-rtp` statistics
 `jitter`:
 : Gauge, seconds. Variation in the arrival time of frames relative to their capture
   time, computed as the interarrival jitter of {{RFC3550, Section 6.4.1}} with one
-  frame in place of each packet. This is distinct from the `interarrival` histogram of
+  frame in place of each packet. The arrival time of a frame is the time at which
+  its last byte is received. This is distinct from the `interarrival` histogram of
   the `inbound-track` set.
 
-`width`, `height`:
+`frameWidth`, `frameHeight`:
 : Gauge, pixels. The decoded frame dimensions. Aggregated with `max`.
 
 `concealedSamples`:
@@ -809,17 +843,18 @@ Only a subscriber that plays the media reports it.
 : Counter, seconds. Time spent stalled after startup.
 
 `pauseCount`:
-: Counter. Times that playback was paused after startup.
+: Counter. Times that playback was paused after startup, at the request of the
+  user or the application.
 
 `totalPauseTime`:
 : Counter, seconds. Time spent paused after startup. This time is not included
   in `totalStallTime`.
 
-`nonRendered`:
+`objectsNotRendered`:
 : Counter. Objects received but not rendered, for example because they arrived
   after their playback time.
 
-`switches`:
+`switchCount`:
 : Counter. Switches between tracks in an alternate group.
 
 ## environment
@@ -848,7 +883,7 @@ or encoding without being part of either.
 : Attribute. One of `nominal`, `fair`, `serious`, or `critical`, in order of
   increasing load on the device, as defined in {{COMPUTE-PRESSURE}}.
 
-`blockedTime`:
+`totalBlockedTime`:
 : Counter, seconds. Total duration of the tasks that each kept the application from
   responding for 50 milliseconds or longer, such as the long tasks of
   {{LONGTASKS}}.
@@ -903,12 +938,18 @@ fields:
 : The time the report was generated, in milliseconds since the Unix epoch.
 
 `sequence`:
-: OPTIONAL. An integer that is 0 in the first report on an analytics track and
-  increases by one with each report on that track, so that a collector can detect
-  missing reports.
+: OPTIONAL. An integer that increases by one with each report that the reporter
+  publishes in answer to one request for analytics ({{several-requests}}), from 0 in
+  the first, so that a collector can detect missing reports. It continues when the
+  reporter moves the analytics track to another collection point
+  ({{redirection}}).
 
 `sets`:
 : A list of metric sets.
+
+`guidance`:
+: OPTIONAL. Guidance from the server of a session to its client ({{guidance}}).
+  It is present only in reports on the server's session-level analytics track.
 
 Because counters are cumulative, a lost report reduces the time resolution of the
 data but does not lose counts.
@@ -927,9 +968,10 @@ Namespace Field ({{analytics-namespace}}).
 Reporter identifiers MUST be unique among the reporters whose reports a collector
 can receive. An endpoint that is not configured with an `id` MUST generate one
 with at least 64 bits from a cryptographically secure random generator, for
-example as 16 hexadecimal digits. A reporter MUST use the same `id` in all reports
-on an analytics track, and MUST use a new one when it restarts and reuses metric
-set identifiers.
+example as 16 hexadecimal digits. A reporter MUST keep its `id` for as long as it
+runs, including when it moves an analytics track to another collection point or
+another session ({{redirection}}), and MUST use a new one when it restarts and
+reuses metric set identifiers.
 
 ## Complete Reports {#complete}
 
@@ -1002,7 +1044,7 @@ values, so that a report converts between encodings without loss.
 
 ## Example {#example}
 
-The following JSON Metric Report contains three metric sets from an endpoint
+The following JSON Metric Report contains five metric sets from an endpoint
 that receives and plays one track:
 
 ~~~ json
@@ -1013,9 +1055,23 @@ that receives and plays one track:
   "sequence": 42,
   "sets": [
     {
-      "type": "transport",
-      "id": "T1",
+      "type": "session",
+      "id": "session:1",
       "timestamp": 1790438400200,
+      "role": "client",
+      "transportId": "transport:1",
+      "version": "draft-18",
+      "binding": "quic",
+      "state": "established",
+      "setupTime": 0.084,
+      "startedAt": 1790438220500,
+      "sessionUid": "5c0f6e2a9d41b837"
+    },
+    {
+      "type": "transport",
+      "id": "transport:1",
+      "timestamp": 1790438400200,
+      "sessionId": "session:1",
       "bytesReceived": 48213377,
       "packetsLost": 112,
       "smoothedRtt": 0.031,
@@ -1023,9 +1079,11 @@ that receives and plays one track:
     },
     {
       "type": "inbound-track",
-      "id": "IT1",
+      "id": "inbound-track:1:video",
       "timestamp": 1790438400200,
+      "namespace": ["example.com", "live"],
       "trackName": "video",
+      "sessionId": "session:1",
       "deliveryMode": "subgroup",
       "objectsReceived": 5412,
       "objectsLost": 3,
@@ -1038,10 +1096,23 @@ that receives and plays one track:
       }
     },
     {
-      "type": "playback",
-      "id": "P1",
+      "type": "subscription",
+      "id": "subscription:1:2",
       "timestamp": 1790438400200,
-      "trackIds": ["IT1"],
+      "namespace": ["example.com", "live"],
+      "trackName": "video",
+      "sessionId": "session:1",
+      "trackId": "inbound-track:1:video",
+      "requestId": 2,
+      "state": "active",
+      "paused": false,
+      "firstObjectTime": 0.046
+    },
+    {
+      "type": "playback",
+      "id": "playback:1",
+      "timestamp": 1790438400200,
+      "trackIds": ["inbound-track:1:video"],
       "state": "playing",
       "bufferLevel": 1.35,
       "liveLatency": 2.1,
@@ -1072,7 +1143,9 @@ Analytics tracks map Metric Reports onto MoQT objects as follows:
   group, for example to limit object size. Each such object MUST be a complete
   Metric Report that can be decoded independently.
 * The encoding is identified by the catalog ({{catalog}}) or by configuration
-  ({{configured}}). All objects on a track use the same encoding.
+  ({{configured}}). The session-level analytics track ({{session-track}}) and
+  the tracks that guidance requests ({{guidance}}) use the JSON encoding. All
+  objects on a track use the same encoding.
 
 A reporter SHOULD assign analytics tracks a publisher priority that schedules
 media objects ahead of analytics objects on the same session, so that analytics
@@ -1091,7 +1164,8 @@ upstream, an origin, or a dedicated collector. The analytics track format
 ({{analytics-tracks}}), the Metric Report ({{report}}), and joining
 ({{joining}}) are the same at every collection point. Only the endpoint
 differs, and it is selected by the catalog ({{catalog}}), by configuration
-({{configured}}), or by redirection ({{redirection}}).
+({{configured}}), by guidance from the server of the session ({{guidance}}), or
+by redirection ({{redirection}}).
 
 ## Reverse-Path Delivery {#reverse-path}
 
@@ -1105,6 +1179,10 @@ The edge relay terminates the reporter's session, so it can join the reporter's
 metric sets with its own measurements of that session without additional signaling
 ({{joining}}). It can also aggregate the reports of many reporters before sending
 them upstream ({{aggregation}}).
+
+A client can also deliver its reports on its session-level analytics track
+({{client-reports}}). That track ends at the server of the session, which does
+not forward it.
 
 A relay MUST NOT read, aggregate, or export the Metric Reports of other reporters
 unless it is operated by, or on behalf of, the requesting party. Other relays
@@ -1183,10 +1261,11 @@ delivery to another collection point:
   GOAWAY on the control stream.
 
 A reporter treats the new collection point in the same way as the original one.
-It does not resend reports that it has already delivered. A collector detects
-any gap from the `sequence` field, and no counts are lost because counters are
-cumulative. A collection point that redirects reporters is responsible for
-ensuring that the target collection point accepts the reporters' authorization.
+It keeps its reporter `id`, continues `sequence`, and does not resend reports that
+it has already delivered. A collector detects any gap from the `sequence` field,
+and no counts are lost because counters are cumulative. A collection point that
+redirects reporters is responsible for ensuring that the target collection point
+accepts the reporters' authorization.
 
 ## Catalog-Directed Delivery {#catalog}
 
@@ -1267,12 +1346,17 @@ if needed, and publishes the analytics track as described in
 This mode supports deployments that do not use MSF, and lets publishers and
 relays report to an operator's collector.
 
+The configuration also determines which requests the reporter honors: those of
+a catalog, those of the server of a session ({{session-track}}), or both, and
+which metric sets it may report for each.
+
 ## Analytics Track Namespaces {#analytics-namespace}
 
-The catalog or configuration that requests an analytics track gives its Track
-Namespace. When the request can apply to more than one reporter, the namespace
-MUST contain the placeholder `%reporterId%`, which each reporter replaces with its
-reporter `id`, so that each reporter publishes a track of its own.
+The catalog, configuration, or guidance ({{guidance}}) that requests an
+analytics track gives its Track Namespace. When the request can apply to more
+than one reporter, the namespace MUST contain the placeholder `%reporterId%`,
+which each reporter replaces with its reporter `id`, so that each reporter
+publishes a track of its own.
 
 This document does not reserve a namespace for analytics tracks or prescribe how
 such a namespace is structured. It can be part of the namespace of the publication,
@@ -1310,6 +1394,214 @@ retrieval with FETCH. Because analytics tracks from many reporters can share a
 namespace, a collection point that subscribes to that namespace at an upstream
 relay receives the analytics tracks forwarded by every relay below it.
 
+## Session-Level Analytics Track {#session-track}
+
+The two endpoints of a MoQT session can send each other Metric Reports about that
+session on a session-level track ({{MOQT}}). Such a track belongs to one session,
+is managed by the MoQT implementation rather than the application, is not
+forwarded by relays, and needs no announced namespace. Each endpoint has its own
+track:
+
+* the server's track carries the server's view of the session
+  ({{server-reports}}) and its guidance to the client ({{guidance}}); and
+* the client's track carries the client's own Metric Reports about the session
+  ({{client-reports}}).
+
+The client subscribes to the server's track. The client's track reaches the
+server either way: the server subscribes to it, or the client publishes it when
+the server's guidance asks for the client's reports.
+
+{{RELAY-ANALYTICS}} describes the track from the side of a relay that is the
+server of the session.
+
+### The .session/analytics Track {#session-track-format}
+
+The track has a Track Namespace of one field, `.session`, and the Track Name
+`analytics`. Either endpoint of a session MAY serve it. An endpoint requests the
+other's track with SUBSCRIBE, and a client can also deliver its own with PUBLISH
+({{client-reports}}). The Full Track Name is the same in every case: a SUBSCRIBE
+asks for the track of the endpoint that receives it, and a PUBLISH offers the
+track of the endpoint that sends it.
+
+Each endpoint has one such track, which carries all of its reports about the
+session. The server narrows the client's reports with the metric sets and the
+interval that its guidance asks for ({{guidance}}). A later document can define
+further session-level tracks, for example for part of an endpoint's reports.
+
+An endpoint that does not serve the track rejects the request with
+DOES_NOT_EXIST, as {{MOQT}} requires for an unrecognized session-level track.
+The request therefore also tests for support, and the requesting endpoint MUST
+continue the session when it is rejected.
+
+The track carries Metric Reports in the JSON encoding ({{encodings}}), mapped to
+Groups and Objects as for other analytics tracks ({{analytics-tracks}}). The
+endpoint that serves or publishes the track:
+
+* sends reports only while the subscription is established and not paused;
+* SHOULD use the publisher priority 255, the lowest, so that reports yield to
+  media; and
+* MAY end the track at any time with PUBLISH_DONE.
+
+A server chooses its reporting interval, which SHOULD NOT be shorter than one
+second. A client uses the interval that the server's guidance requests, or that
+its configuration gives ({{client-reports}}).
+
+A reporter that is not part of the MoQT implementation, such as a media player,
+gives its reports to the implementation, which serves or publishes the track. Each endpoint
+joins the reports that it receives with its own by the session on which they
+arrive.
+
+### Reports from the Server {#server-reports}
+
+The server's reports describe only the session on which they are served: a
+`session` set, a `transport` set as measured by the server, and sets for the
+tracks and subscriptions on the session. {{RELAY-ANALYTICS}} gives the metric
+sets that a relay reports there. They include measurements that the client
+cannot make itself, such as the loss and congestion of the media that the server
+sends.
+
+The `session` set carries the session UID ({{session-uid}}), also when the
+server did not send the SESSION_UID Setup Option. Its `state` is `draining` once
+the server has sent GOAWAY.
+
+The `generatedAt` of each report is taken from the server's clock. With the
+round-trip time of the session, a client can estimate the difference between its
+clock and the server's.
+
+A client MAY pass on the metric sets that it receives on the track
+({{passing-on}}).
+
+A client whose configuration enables reporting SHOULD subscribe to the server's
+track, so that it receives the server's guidance.
+
+### Reports from the Client {#client-reports}
+
+The client's track carries the client's own Metric Reports about the session.
+The server asks for them in either of two ways, or both, as its configuration
+decides:
+
+* it subscribes to the track; or
+* it gives guidance without `connectionURI` ({{guidance}}), and the client then
+  publishes the track on the session with PUBLISH.
+
+The client's MoQT implementation, not its application, publishes the track, as
+{{MOQT}} requires for session-level tracks. The server MAY refuse the PUBLISH. A
+server that has accepted the client's PUBLISH does not also subscribe to the
+track, and a client that serves the server's subscription to the track does not
+also publish it. The client ends a track that it published with PUBLISH_DONE
+when guidance no longer asks for its reports on the session.
+
+Analytics are opt-in here as well. A client MUST NOT serve or publish the track
+unless its configuration enables reporting for the server of the session
+({{configured}}); a server that subscribes to the track or asks for it in
+guidance does not by itself enable it. A client that does not serve the track
+rejects the request with DOES_NOT_EXIST ({{session-track-format}}), and a
+client that does not publish it gives no answer to the guidance, so neither
+tells the server whether the client implements the track.
+
+The client reports only what concerns the session on which the track is served,
+as its configuration permits: the `session`, `transport`, and `requests` sets of
+the session; the `outbound-track`, `inbound-track`, and `subscription` sets of
+the tracks that it sends or receives on the session; the `media-source`,
+`inbound-media`, and `playback` sets of those tracks; and its `environment` set.
+It MUST NOT include a metric set that describes another session, or a track that
+it sends or receives only on another session.
+
+When the server's guidance ({{guidance}}) has `metricSets` or `reportInterval`,
+the client applies them as it applies the catalog fields of the same names
+({{catalog}}). Otherwise its configuration selects the metric sets and the
+interval.
+
+Delivery on the client's track is reverse-path delivery ({{reverse-path}}) that
+ends at the server. The server joins the reports with its own metric sets for
+the session without an identifier ({{joining}}), and no namespace is announced
+for each client. The operator of the server asked for the reports, and is their
+requesting party.
+
+### Guidance {#guidance}
+
+A server MAY give guidance in the `guidance` field of its reports on its
+session-level analytics track ({{report}}). Guidance is the request of the
+server's operator for this session. It tells the client which reports the server
+asks for, and where the server wants them. A reporter MUST NOT include
+`guidance` in other reports, and a receiver ignores it there.
+
+The `guidance` map has the following fields, each OPTIONAL:
+
+`connectionURI`:
+: The URI of a collection point at which the server asks for the client's
+  reports.
+
+`namespace`, `trackName`:
+: The Track Namespace, as a list of strings, and the Track Name of the analytics
+  track on which the server asks for the client's reports at that collection
+  point ({{analytics-namespace}}). Present only with `connectionURI`, and a server
+  that gives `connectionURI` MUST give both.
+
+`authInfo`:
+: The authorization for publishing that track, as for the field of the same name
+  in an MSF track object ({{MSF}}).
+
+`metricSets`, `reportInterval`:
+: As for the catalog fields of the same names ({{catalog}}), for the reports that
+  the server asks for.
+
+~~~ json
+"guidance": {
+  "connectionURI": "moqt://collector.example.net:4443",
+  "namespace": ["analytics", "edge7", "%reporterId%"],
+  "trackName": "analytics",
+  "authInfo": {
+    "cat": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..."
+  },
+  "metricSets": ["transport", "inbound-track", "playback"],
+  "reportInterval": 5000
+}
+~~~
+{: title="Guidance in a Metric Report"}
+
+Guidance without `connectionURI` asks for the client's reports on this session,
+on the client's session-level analytics track ({{client-reports}}). Guidance
+with `connectionURI`, `namespace`, and `trackName` asks for them at that
+collection point instead: the client publishes that track there, and
+establishes a MoQT session to it if needed, as for reporter-configured delivery
+({{configured}}). Either way, the server can also subscribe to the client's
+session-level analytics track.
+
+Guidance applies only to the reports that the server asks for. It does not
+change the analytics tracks that the client delivers for other requests, such as
+a catalog's, whether on this session or at other collection points. Each server
+guides only the session on which it serves the track.
+
+Each `guidance` map replaces the one before it. A server that gives guidance
+includes it in every report in which it includes every current metric set
+({{complete}}), and in the first report after the guidance changes. A report
+without `guidance` leaves the guidance in effect unchanged. The latest guidance
+received is in effect until the session ends. When it changes, the client moves
+the track that guidance asks for accordingly. As after a Redirect, it does not
+resend reports that it has already delivered, and `sequence` continues.
+
+Guidance does not enable reporting, and does not widen the metric sets that the
+client's configuration permits. A client honors the server's requests only when
+its configuration enables reporting for the server of the session.
+
+### Requests from Several Sources {#several-requests}
+
+A client can receive requests for analytics from three sources: a catalog, on
+behalf of the service that publishes the content; the server of its session, in
+guidance or by subscribing to the client's track, on behalf of the server's
+operator; and its own configuration. They are separate requests, each with its
+own requesting party. The client honors each one that its configuration allows,
+with the metric sets and the interval that each one asks for, and none of them
+cancels another.
+
+The client's configuration prevails over every request. It can limit the
+collection points to which the client delivers reports. A client that a catalog
+or guidance directs to a collection point that its configuration does not permit
+does not send those reports, there or elsewhere. How a server or a service
+responds to a client that does not send the reports it asks for is outside the
+scope of this document.
+
 
 # Joining Reports {#joining}
 
@@ -1322,20 +1614,21 @@ Both endpoints of a session can report a `session` set for it. Their metric sets
 are joined in one of the following ways:
 
 Implicit binding:
-: When a reporter uses reverse-path delivery ({{reverse-path}}), the
-  collection point at the other end of the session knows the session on which
-  the reports arrive. It records the reporter's `id` in the `peerReporterId`
-  member of its own `session` set, and an aggregating relay can join the
-  metric sets directly.
+: When a reporter uses reverse-path delivery ({{reverse-path}}), including on
+  its session-level analytics track ({{client-reports}}), the collection point
+  at the other end of the session knows the session on which the reports
+  arrive. It records the reporter's `id` in the `peerReporterId` member of its
+  own `session` set, and an aggregating relay can join the metric sets
+  directly.
 
 Session UID:
 : When reports are delivered to another collection point, both endpoints report
   the session UID ({{session-uid}}) in the `sessionUid` member of their
   `session` sets, and a collector joins sets with equal values.
 
-  A relay also reports the session UID in the `session` set that it gives its
-  peer on the session-level track defined in {{RELAY-ANALYTICS}}, so a client
-  that passes on that set ({{passing-on}}) passes on the value with it.
+  A server also reports the session UID in the `session` set on its
+  session-level analytics track ({{server-reports}}), so a client that passes on
+  that set ({{passing-on}}) passes on the value with it.
 
 A collection point that has neither can only infer which metric sets belong
 together, for example from the network address of the peer, the start of the
@@ -1356,15 +1649,16 @@ reporter by comparing `generatedAt` with the time at which its reports arrive.
 ## Passing On the Peer's Metric Sets {#passing-on}
 
 An endpoint can receive metric sets about a session from the other endpoint of that
-session, for example from a relay on the session-level track defined in
-{{RELAY-ANALYTICS}}. It MAY include them in its own Metric Reports, so that a
-collector without a connection to the peer receives both views of the session. A
-reporter that does so:
+session, on the peer's session-level analytics track ({{session-track}}). It MAY
+include them in its own Metric Reports, so that a collector without a connection
+to the peer receives both views of the session. A reporter that does so:
 
 * sets the `observer` member of each such metric set to `peer`;
 * replaces its `id`, and the members in it that refer to other metric sets, such as
   `sessionId` and `trackId`, so that they are unique and consistent among its own; and
 * leaves its other members, including `timestamp` and `sessionUid`, unchanged.
+
+It does not pass on the peer's `guidance`, which can carry authorization.
 
 The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports SHOULD prefer them.
@@ -1386,42 +1680,45 @@ Metric Reports carry the value as 16 lowercase hexadecimal digits rather than as
 JSON number, because some JSON implementations cannot represent every 64-bit
 integer exactly.
 
-A client that receives the option SHOULD report its value in the `sessionUid`
-member of its `session` set for the session, and the server reports the same
-value in its own `session` set. A relay that is the client of an upstream relay
-reports the value that the upstream relay sent for that session. Endpoints that
-do not implement this document ignore the option, as {{MOQT}} requires for
-unknown Setup Options.
+A server that serves the session-level analytics track reports the session UID
+in its `session` set there ({{server-reports}}), also when it did not send the
+option, for example because the session uses a version of MoQT whose
+variable-length integers cannot encode 64 bits. It assigns the value under the
+rules above, and reports the value that it sent in the option, if it sent one.
+A client can thus learn the session UID when SETUP did not carry it, or when its
+MoQT implementation does not give it the Setup Options.
+
+A client that receives the option, or the session UID on the server's track,
+SHOULD report its value in the `sessionUid` member of its `session` set for the
+session, and the server reports the same value in its own `session` set. A relay
+that is the client of an upstream relay reports the value that the upstream
+relay sent for that session. Endpoints that do not implement this document
+ignore the option, as {{MOQT}} requires for unknown Setup Options.
+
+An implementation MAY use the session UID as the identifier of the session in its
+qlog {{MOQ-QLOG}}, so that metric sets and event traces of one session can be
+joined.
 
 
 # Export to Monitoring Systems {#export}
 
-An implementation MAY export metric sets to OpenMetrics {{OPENMETRICS}},
-OpenTelemetry {{OTEL}}, or another monitoring system. To keep metric names
-consistent across implementations, an exported metric name SHOULD be formed by
-joining the following with underscores:
+Exporting metric sets to other monitoring systems, such as those that use
+OpenMetrics {{OPENMETRICS}} or OpenTelemetry {{OTEL}}, is outside the scope of this
+document, as are the records that implementations keep of their own operation,
+such as access logs. Metric sets do not carry event traces, for which qlog
+{{MOQ-QLOG}} can be used.
 
-1. the prefix `moq`;
-2. the metric set type, with hyphens replaced by underscores;
-3. the member name, converted from lowerCamelCase to lowercase words separated
-   by underscores; and
-4. for counters, the suffix `total`.
-
-For example, `objectsLost` in an `inbound-track` set is exported as
-`moq_inbound_track_objects_lost_total`. A counter map maps to one series per key,
-with the key exported as a label: `code` for `errorCodes`, and `priority` for
-`objectsSentByPriority` and `objectsDroppedByPriority`, for example
-`moq_requests_error_codes_total{code="1"}`. Histograms map to explicit bucket
-histograms. Identifying attributes such as `kind` or `trackName` MAY be exported
-as labels, subject to the guidance in {{cardinality}}.
-
-Metric sets do not carry event traces, for which qlog {{MOQ-QLOG}} can be used. An
-implementation MAY join metric sets with qlog events using a session identifier.
+The following note is informative. Implementations that export metric sets can
+keep their metric names alike by joining with underscores the prefix `moq`, the
+metric set type with hyphens replaced by underscores, the member name converted
+from lowerCamelCase to lowercase words, and the suffix `total` for a counter. For
+example, `objectsLost` of an `inbound-track` set becomes
+`moq_inbound_track_objects_lost_total`.
 
 
 # Mappings from Existing Vocabularies
 
-## WebRTC Statistics
+## WebRTC Statistics {#webrtc-stats}
 
 The metric sets in this document follow the model of the WebRTC statistics API
 {{WEBRTC-STATS}}, and media members share names with WebRTC statistics where
@@ -1441,7 +1738,15 @@ The following members differ from their WebRTC counterparts:
 * `currentRoundTripTime` corresponds to `latestRtt` or `smoothedRtt`, depending
   on how the implementation computes it;
 * `availableOutgoingBitrate` corresponds to `availableBitrate`;
-* `frameWidth` and `frameHeight` correspond to `width` and `height`; and
+* `jitter` of an `inbound-media` set is computed per frame, from the time at which
+  the last byte of each frame is received, whereas RTP `jitter` is computed per
+  packet. For video, whose frames span several packets, it does not include the
+  spread of the packets of a frame, and the two are not comparable;
+* `pauseCount` and `totalPauseTime` of a `playback` set count pauses that the
+  user or the application requested, whereas `pauseCount` and
+  `totalPausesDuration` of `inbound-rtp` count intervals of more than five
+  seconds without a rendered video frame. `totalPauseTime` of a `subscription`
+  set counts the time that the MoQT subscription was paused; and
 * RTP `jitter` is not equivalent to object `interarrival` in an
   `inbound-track` set.
 
@@ -1476,11 +1781,12 @@ Two statistics differ from members with the same name:
   MUST NOT report it as the member `packetsLost`, which is a counter, unless it
   accumulates the increases.
 
-The API has no equivalent of `latestRtt`, `cwnd`, `bytesInFlight`,
-`cwndBlockedTime`, `flowBlockedTime`, `streamsOpened`, `streamsActive`,
-`datagramsSent`, and `datagramsReceived`. An application can count the streams and
-datagrams that it uses itself. The remaining members are available only from the
-other endpoint, whose `transport` set a reporter can pass on ({{passing-on}}).
+The API has no equivalent of `latestRtt`, `congestionWindow`, `bytesInFlight`,
+`totalCongestionBlockedTime`, `totalFlowBlockedTime`, `streamsOpened`,
+`activeStreams`, `datagramsSent`, and `datagramsReceived`. An application can count
+the streams and datagrams that it uses itself. The remaining members are available
+only from the other endpoint, whose `transport` set a reporter can pass on
+({{passing-on}}).
 
 ## CMCD and CMSD
 
@@ -1525,6 +1831,14 @@ that it did not receive from an authenticated, authorized source, since otherwis
 an attacker could direct subscribers to connect to arbitrary hosts. Tokens in the
 catalog SHOULD be scoped to the analytics track and have a short lifetime.
 
+A `connectionURI` in guidance ({{guidance}}) also directs a client to another
+endpoint. A client MUST NOT follow a `connectionURI` from guidance that it did
+not receive from the server of an authenticated MoQT session. Tokens in guidance
+SHOULD be scoped to the analytics track and have a short lifetime. Guidance lets
+a server ask for reports at another collection point, as a catalog can. It gives
+the server no control over analytics tracks that the client delivers for other
+requests, and does not enable reporting.
+
 Collectors and relays SHOULD limit the size and rate of Metric Reports and the
 number of distinct metric sets accepted from each reporter, to limit resource
 exhaustion. Relays SHOULD apply the same authorization to analytics tracks as
@@ -1550,11 +1864,16 @@ device capabilities, and topology, and can be used to identify or track users.
 
 A reporter `id` SHOULD NOT be derived from a stable hardware identifier, such as a
 network interface hardware address, and subscribers SHOULD use a reporter `id`
-that is not linkable across sessions unless the user has agreed otherwise. Track
-namespaces and names reveal what a user watches, and a reporter omits them where
-policy does not permit reporting them ({{cardinality}}). Collectors SHOULD
-aggregate subscriber metrics where individual detail is not needed, and SHOULD
-document retention policies for subscriber metrics.
+that is not linkable across runs of the application unless the user has agreed
+otherwise. A reporter keeps its `id` while it runs ({{reporter-id}}), so the
+reports of one run are linkable, also across the sessions to which it moves.
+Collectors SHOULD aggregate subscriber metrics where individual detail is not
+needed, and SHOULD document retention policies for subscriber metrics.
+
+Track namespaces and names reveal what a user watches. They reach only the
+recipients of the reports, which already know them or which the user chose: the
+service that publishes the content, the operator of a relay that carries the
+track, or a collector that the reporter's configuration names ({{cardinality}}).
 
 A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
 NOT include one unless its application or configuration supplies it, and
@@ -1573,8 +1892,18 @@ The session UID links a client's reports to the server's records of the same
 session. It is new for every session ({{session-uid}}) so that it does not link
 a client's sessions to one another. Anyone who knows a session's UID can send
 reports under it, so endpoints and collectors SHOULD keep it out of public data
-and out of logs that others can read. Aggregation at a relay ({{aggregation}})
-can reduce the amount of per-subscriber data that leaves the edge.
+and out of logs that others can read. An implementation that copies metric sets
+outside Metric Reports, for example to a monitoring system ({{export}}), SHOULD
+include the session UID only where the copy has the same access control and
+retention as the reports. Aggregation at a relay ({{aggregation}}) can reduce the
+amount of per-subscriber data that leaves the edge.
+
+A client's session-level analytics track gives the operator of the server the
+client's own reports, which that operator would otherwise forward without
+reading, or not receive at all. A client serves or publishes the track only
+when its configuration enables reporting for the server of the session
+({{client-reports}}), and the configuration determines which metric sets it
+reports there.
 
 
 # IANA Considerations {#iana}
@@ -1589,6 +1918,10 @@ Options" registry established by {{MOQT}}:
 
 RFC Editor: please remove this paragraph before publication. Until a value is
 assigned, experimental implementations use 0xA11C1C.
+
+This document uses the session-level track name `analytics` under the `.session`
+namespace ({{session-track}}). Its registration in the "Session-Level Track
+Names" registry established by {{MOQT}} is requested by {{RELAY-ANALYTICS}}.
 
 This document requests that IANA register the following media type {{!RFC6838}}:
 
@@ -1672,6 +2005,7 @@ metric-report = {
   generatedAt: timestamp,
   ? sequence: uint,
   sets: [* metric-set],
+  ? guidance: guidance,
   * ext-key => any,
 }
 
@@ -1700,6 +2034,16 @@ client = {
 reporter-location = {
   country: tstr .regexp "[A-Z]{2}",
   ? region: tstr .regexp "[A-Z]{2}-[A-Z0-9]{1,3}",
+}
+
+; Only on the server's session-level analytics track
+guidance = {
+  ? connectionURI: tstr,
+  track-ref,                       ; with connectionURI only
+  ? authInfo: { * tstr => any },   ; as in an MSF track object
+  ? metricSets: [+ tstr],
+  ? reportInterval: uint,          ; milliseconds
+  * ext-key => any,
 }
 
 ; Extension keys are reverse domain names, e.g., "com.example.fooBar"
@@ -1760,9 +2104,12 @@ session-set = {
   ? binding: "quic" / "webtransport",
   ? state: "connecting" / "established" / "draining" / "closed",
   ? setupTime: seconds,
-  ? goawaysReceived: counter,
+  ? startedAt: timestamp,
+  ? goawayCount: counter,
   ? sessionUid: tstr .regexp "[0-9a-f]{16}",
   ? peerReporterId: tstr,
+  ? errorCode: uint,               ; with "ended" only
+  ? reason: tstr,                  ; with "ended" only
   * $$session-members,
   * ext-key => any,
 }
@@ -1794,13 +2141,13 @@ transport-set = {
   ? minRtt: seconds,
   ? smoothedRtt: seconds,
   ? rttVar: seconds,
-  ? cwnd: uint,
+  ? congestionWindow: uint,
   ? bytesInFlight: uint,
   ? availableBitrate: bps,
-  ? cwndBlockedTime: seconds,
-  ? flowBlockedTime: seconds,
+  ? totalCongestionBlockedTime: seconds,
+  ? totalFlowBlockedTime: seconds,
   ? streamsOpened: counter,
-  ? streamsActive: uint,
+  ? activeStreams: uint,
   ? datagramsSent: counter,
   ? datagramsReceived: counter,
   ? datagramsLost: counter,
@@ -1840,7 +2187,7 @@ inbound-track-set = {
   ? groupsCompleted: counter,
   ? objectsLost: counter,
   ? objectsLate: counter,
-  ? duplicates: counter,
+  ? duplicateCount: counter,
   ? streamsReset: counter,
   ? largestLocation: location,
   ? interarrival: histogram,
@@ -1856,11 +2203,15 @@ subscription-set = {
   ? trackId: tstr,
   ? requestId: uint,
   ? state: "pending" / "active" / "done" / "error",
-  ? forward: bool,
+  ? paused: bool,
   ? priority: priority,
   ? groupOrder: "ascending" / "descending",
   ? responseTime: histogram,
-  ? repairRequests: counter,
+  ? firstObjectTime: seconds,
+  ? totalPauseTime: seconds,
+  ? repairRequestCount: counter,
+  ? errorCode: uint,               ; with "ended" only
+  ? reason: tstr,                  ; with "ended" only
   * $$subscription-members,
   * ext-key => any,
 }
@@ -1877,8 +2228,8 @@ media-source-set = {
   ? keyFramesEncoded: counter,
   ? framesPerSecond: number,
   ? keyFrameInterval: seconds,
-  ? width: uint,
-  ? height: uint,
+  ? frameWidth: uint,
+  ? frameHeight: uint,
   ? totalEncodeTime: seconds,
   * ext-key => any,
 }
@@ -1898,8 +2249,8 @@ inbound-media-set = {
   ? decodeQueue: uint,
   ? renderInterval: histogram,
   ? jitter: seconds,
-  ? width: uint,
-  ? height: uint,
+  ? frameWidth: uint,
+  ? frameHeight: uint,
   ? concealedSamples: counter,
   * ext-key => any,
 }
@@ -1918,8 +2269,8 @@ playback-set = {
   ? totalStallTime: seconds,
   ? pauseCount: counter,
   ? totalPauseTime: seconds,
-  ? nonRendered: counter,
-  ? switches: counter,
+  ? objectsNotRendered: counter,
+  ? switchCount: counter,
   * ext-key => any,
 }
 
@@ -1931,7 +2282,7 @@ environment-set = {
   ? networkRttEstimate: seconds,
   ? saveData: bool,
   ? cpuPressure: "nominal" / "fair" / "serious" / "critical",
-  ? blockedTime: seconds,
+  ? totalBlockedTime: seconds,
   * ext-key => any,
 }
 
@@ -1978,10 +2329,20 @@ The following questions are open for discussion:
 7. Which members of the feedback reports in {{MOQFEEDBACK}} should be aligned
    with members defined here?
 8. What clock synchronization should be assumed for `latency` and
-   `liveLatency`?
+   `liveLatency`? The session-level analytics track lets a client estimate the
+   clock of its server ({{server-reports}}), but these members need the clock of
+   the publisher.
 9. Should an aggregator also report a distribution for gauges that it samples
    repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
    gauge sufficient for a collector that also receives the unaggregated sets?
+10. Should guidance carry further information about the hop, such as the name or
+    region of the edge relay, or a sampling rate? The session UID already lets
+    the operator find its own records of the session, and a server samples by
+    asking for reports on some sessions only.
+11. Should an endpoint be able to start its session-level analytics track with
+    PUBLISH, so that a client can offer its reports without waiting for the
+    server's SUBSCRIBE? {{MOQT}} passes a PUBLISH for an unrecognized
+    session-level track to the application, which then has to handle it.
 
 # Acknowledgments
 {:numbered="false"}
