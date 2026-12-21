@@ -1399,13 +1399,17 @@ relay receives the analytics tracks forwarded by every relay below it.
 The two endpoints of a MoQT session can send each other Metric Reports about that
 session on a session-level track ({{MOQT}}). Such a track belongs to one session,
 is managed by the MoQT implementation rather than the application, is not
-forwarded by relays, and needs no announced namespace. Each endpoint can serve
-its own track and subscribe to the other's:
+forwarded by relays, and needs no announced namespace. Each endpoint has its own
+track:
 
 * the server's track carries the server's view of the session
   ({{server-reports}}) and its guidance to the client ({{guidance}}); and
 * the client's track carries the client's own Metric Reports about the session
   ({{client-reports}}).
+
+The client subscribes to the server's track. The client's track reaches the
+server either way: the server subscribes to it, or the client publishes it when
+the server's guidance asks for the client's reports.
 
 {{RELAY-ANALYTICS}} describes the track from the side of a relay that is the
 server of the session.
@@ -1413,11 +1417,13 @@ server of the session.
 ### The .session/analytics Track {#session-track-format}
 
 The track has a Track Namespace of one field, `.session`, and the Track Name
-`analytics`. Either endpoint of a session MAY serve it. Each endpoint requests
-the other's track with SUBSCRIBE. The Full Track Name is the same in both
-directions: a SUBSCRIBE asks for the track of the endpoint that receives it.
+`analytics`. Either endpoint of a session MAY serve it. An endpoint requests the
+other's track with SUBSCRIBE, and a client can also deliver its own with PUBLISH
+({{client-reports}}). The Full Track Name is the same in every case: a SUBSCRIBE
+asks for the track of the endpoint that receives it, and a PUBLISH offers the
+track of the endpoint that sends it.
 
-Each endpoint serves one such track, which carries all of its reports about the
+Each endpoint has one such track, which carries all of its reports about the
 session. The server narrows the client's reports with the metric sets and the
 interval that its guidance asks for ({{guidance}}). A later document can define
 further session-level tracks, for example for part of an endpoint's reports.
@@ -1429,7 +1435,7 @@ continue the session when it is rejected.
 
 The track carries Metric Reports in the JSON encoding ({{encodings}}), mapped to
 Groups and Objects as for other analytics tracks ({{analytics-tracks}}). The
-endpoint that serves the track:
+endpoint that serves or publishes the track:
 
 * sends reports only while the subscription is established and not paused;
 * SHOULD use the publisher priority 255, the lowest, so that reports yield to
@@ -1441,7 +1447,7 @@ second. A client uses the interval that the server's guidance requests, or that
 its configuration gives ({{client-reports}}).
 
 A reporter that is not part of the MoQT implementation, such as a media player,
-gives its reports to the implementation, which serves the track. Each endpoint
+gives its reports to the implementation, which serves or publishes the track. Each endpoint
 joins the reports that it receives with its own by the session on which they
 arrive.
 
@@ -1471,14 +1477,27 @@ track, so that it receives the server's guidance.
 ### Reports from the Client {#client-reports}
 
 The client's track carries the client's own Metric Reports about the session.
-The server asks for them by subscribing to the track.
+The server asks for them in either of two ways, or both, as its configuration
+decides:
 
-Analytics are opt-in here as well. A client MUST NOT serve the track unless its
-configuration enables reporting for the server of the session ({{configured}});
-a server that subscribes to the track does not by itself enable it. A client
-that does not serve the track rejects the request with DOES_NOT_EXIST
-({{session-track-format}}), so the rejection does not tell the server whether
-the client implements the track.
+* it subscribes to the track; or
+* it gives guidance without `connectionURI` ({{guidance}}), and the client then
+  publishes the track on the session with PUBLISH.
+
+The client's MoQT implementation, not its application, publishes the track, as
+{{MOQT}} requires for session-level tracks. The server MAY refuse the PUBLISH. A
+server that has accepted the client's PUBLISH does not also subscribe to the
+track, and a client that serves the server's subscription to the track does not
+also publish it. The client ends a track that it published with PUBLISH_DONE
+when guidance no longer asks for its reports on the session.
+
+Analytics are opt-in here as well. A client MUST NOT serve or publish the track
+unless its configuration enables reporting for the server of the session
+({{configured}}); a server that subscribes to the track or asks for it in
+guidance does not by itself enable it. A client that does not serve the track
+rejects the request with DOES_NOT_EXIST ({{session-track-format}}), and a
+client that does not publish it gives no answer to the guidance, so neither
+tells the server whether the client implements the track.
 
 The client reports only what concerns the session on which the track is served,
 as its configuration permits: the `session`, `transport`, and `requests` sets of
@@ -1541,11 +1560,13 @@ The `guidance` map has the following fields, each OPTIONAL:
 ~~~
 {: title="Guidance in a Metric Report"}
 
-The server asks for the client's reports by subscribing to the client's
-session-level analytics track ({{client-reports}}), by giving `connectionURI`,
-`namespace`, and `trackName`, or both. In the second case, the client publishes
-that track at the collection point, and establishes a MoQT session to it if
-needed, as for reporter-configured delivery ({{configured}}).
+Guidance without `connectionURI` asks for the client's reports on this session,
+on the client's session-level analytics track ({{client-reports}}). Guidance
+with `connectionURI`, `namespace`, and `trackName` asks for them at that
+collection point instead: the client publishes that track there, and
+establishes a MoQT session to it if needed, as for reporter-configured delivery
+({{configured}}). Either way, the server can also subscribe to the client's
+session-level analytics track.
 
 Guidance applies only to the reports that the server asks for. It does not
 change the analytics tracks that the client delivers for other requests, such as
@@ -1568,7 +1589,7 @@ its configuration enables reporting for the server of the session.
 
 A client can receive requests for analytics from three sources: a catalog, on
 behalf of the service that publishes the content; the server of its session, in
-guidance and by subscribing to the client's track, on behalf of the server's
+guidance or by subscribing to the client's track, on behalf of the server's
 operator; and its own configuration. They are separate requests, each with its
 own requesting party. The client honors each one that its configuration allows,
 with the metric sets and the interval that each one asks for, and none of them
@@ -1879,8 +1900,8 @@ amount of per-subscriber data that leaves the edge.
 
 A client's session-level analytics track gives the operator of the server the
 client's own reports, which that operator would otherwise forward without
-reading, or not receive at all. A client serves the track only when its
-configuration enables reporting for the server of the session
+reading, or not receive at all. A client serves or publishes the track only
+when its configuration enables reporting for the server of the session
 ({{client-reports}}), and the configuration determines which metric sets it
 reports there.
 
