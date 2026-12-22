@@ -1026,7 +1026,10 @@ every member whose value differs from that member of the same metric set, by
 complete sample. A metric set that the complete sample does not contain appears
 in full, and a metric set absent from a delta report is unchanged since the
 complete sample. A metric set whose entity has ended appears with `ended` set to
-`true`.
+`true`. When a member that the complete sample carries is no longer measured, the
+reporter starts a new group with a complete sample instead of sending a delta
+report. A receiver tells a delta report from a complete report by its `base`
+field.
 
 A delta report is relative to its complete sample, not to an earlier delta
 report, so a receiver that misses one delta report loses only that report. A
@@ -1662,8 +1665,9 @@ only the session on which it is sent.
 Each `reportRequest` map replaces the one before it. An endpoint that gives a
 report request includes it in every report in which it includes every current
 metric set ({{complete}}), and in the first report after the request changes. A
-report without `reportRequest` leaves the request in effect unchanged. The latest
-report request received is in effect until the session ends. When a server's
+report without `reportRequest` leaves the request in effect unchanged, and an
+empty `reportRequest` withdraws it. The latest report request received is in
+effect until the session ends. When a server's
 request changes, the client moves the track that it asks for accordingly. As
 after a Redirect, it does not resend reports that it has already delivered, and
 `sequence` continues.
