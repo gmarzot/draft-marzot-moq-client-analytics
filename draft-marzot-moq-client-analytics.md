@@ -995,14 +995,14 @@ look the same.
 
 ## Complete Reports {#complete}
 
-A collector can begin to receive an analytics track at any time, and needs metric
-sets that seldom change, such as `session`. A reporter MUST therefore include
-every current metric set in the first group of the track, and after that in at
-least one group every 30 seconds, or in every group when its reporting interval is
-longer. The reports generated at one time that together carry every current
-metric set are a complete sample. In other groups, a reporter MAY omit a metric
-set in which no member other than `timestamp` has changed since it was last
-reported, or send delta reports ({{delta-reports}}).
+A receiver needs metric sets that seldom change, such as `session`, whenever it
+starts to receive a track. The reports generated at one time that together carry
+every current metric set are a complete sample. A reporter MUST send a complete
+sample first, and again where its receivers can start to receive the track; how
+often depends on the receivers it serves and is the reporter's choice. In other
+reports, a reporter MAY omit a metric set in which no member other than
+`timestamp` has changed since it was last reported, or send delta reports
+({{delta-reports}}).
 
 When the entity that a metric set describes ceases to exist, the reporter SHOULD
 report the set once more with its final values and `ended` set to `true`. It MUST
@@ -1037,12 +1037,10 @@ receiver applies a delta report only when it holds the complete sample that
 `base` names, and otherwise ignores it until the next complete sample.
 
 On an analytics track, the delta reports that update a complete sample are later
-objects of the group that starts with it ({{analytics-tracks}}). A reporter
-starts a new group with a complete sample at least as often as {{complete}}
-requires, and when a delta report would be about as large as a complete sample. A
-subscriber that joins in the middle of a group obtains the group's complete
-sample with a joining FETCH ({{MOQT}}), or waits for the next group. A collector
-that does not support delta reports reads only the complete sample of each group.
+objects of the group that starts with it ({{analytics-tracks}}). A subscriber that
+joins in the middle of a group obtains the group's complete sample with a joining
+FETCH ({{MOQT}}), or waits for the next group. A collector that does not support
+delta reports reads only the complete sample of each group.
 
 ## Client and Location {#client}
 
@@ -1190,22 +1188,19 @@ A reporter delivers Metric Reports by publishing them as objects on an analytics
 track. Analytics tracks are ordinary MoQT tracks, so subscription, relay
 forwarding, caching, and FETCH all follow {{MOQT}}.
 
-Analytics tracks map Metric Reports onto MoQT objects as follows:
+How a reporter places reports in groups, subgroups, streams, or datagrams is its
+choice within {{MOQT}}, subject to the following:
 
-* Each group starts with the reports generated at one time. The Group ID SHOULD
-  be their `generatedAt` value, consistent with the MSF metrics track. Group IDs
-  MUST increase.
 * Each object carries exactly one Metric Report that can be decoded
   independently. A reporter MAY split the metric sets generated at one time
-  across several objects in the same group, for example to limit object size.
-* A reporter either starts a new group for each generation time, or follows a
-  complete sample ({{complete}}) with delta reports that update it, as later
-  objects in the same group ({{delta-reports}}).
+  across several objects, for example to limit object size.
+* Group IDs increase with the time of the reports that they carry.
+* A delta report is a later object of the group whose first objects carry its
+  complete sample ({{delta-reports}}).
 * The encoding is identified by the catalog ({{catalog}}) or by configuration
   ({{configured}}). The session-level analytics track ({{session-track}}) and
   the tracks that a report request asks for ({{report-request}}) use the JSON
-  encoding. All
-  objects on a track use the same encoding.
+  encoding. All objects on a track use the same encoding.
 
 A reporter SHOULD assign analytics tracks a publisher priority that schedules
 media objects ahead of analytics objects on the same session, so that analytics
@@ -1358,9 +1353,9 @@ This document defines three additional track object fields:
   is absent, the configuration of the subscriber determines the sets.
 
 `reportInterval`:
-: OPTIONAL. The requested time between reports, in integer milliseconds. The default is
-  2000. A subscriber treats a value below 500 as 500. It SHOULD use the resulting
-  interval, MAY use a longer one, and MUST NOT use a shorter one.
+: OPTIONAL. The requested time between reports, in integer milliseconds. A subscriber
+  SHOULD use it, MAY use a longer one, and MUST NOT use a shorter one. When the field is
+  absent, the configuration of the subscriber determines the interval.
 
 `deltaReports`:
 : OPTIONAL. `true` when the collector accepts delta reports ({{delta-reports}}).
@@ -1509,8 +1504,8 @@ endpoint that serves or publishes the track:
   media; and
 * MAY end the track at any time with PUBLISH_DONE.
 
-A server chooses its reporting interval, which SHOULD NOT be shorter than one
-second, within what the client's report request asks for. A client uses the
+A server chooses its reporting interval within what the client's report request
+asks for. A client uses the
 interval that the server's report request asks for, or that its configuration
 gives ({{client-reports}}).
 
@@ -1543,7 +1538,9 @@ A client whose configuration enables reporting SHOULD subscribe to the server's
 track, so that it receives the server's report request.
 
 Without a report request from the client, the server sends the minimum: its
-`session` set, with the session UID, and its own report request. A client asks
+`session` set, with the session UID, and its own report request. A server always
+includes its `session` set; a client's `metricSets` selects which further sets it
+sends. A client asks
 for more of the server's metric sets with a report request of its own on its
 track ({{report-request}}); the server honors it as its policy allows, and MAY
 send less.
