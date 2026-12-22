@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-20T04:29:16.764982+00:00",
+  "timestamp": "2026-12-22T06:12:55.658106+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -797,6 +797,34 @@
       "mergedBy": "gmarzot",
       "mergeCommit": {
         "oid": "629591380302716bc28673cf592d48d4a33b019c"
+      },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 26,
+      "id": "PR_kwDOUtX1cM8AAAABY0QPVg",
+      "title": "Session-level analytics track, member names, pause and end members, guidance without delivery",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/26",
+      "state": "MERGED",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Brings the client draft to the state the analytics PoC follows (aiomoqt#655, moq-playa#212, aiomoqt#658).\n\n- **Session-level analytics track** `.session/analytics` between the two endpoints of a session, with the server's guidance. The client's own reports reach the server either way: the server subscribes to the client's track, or the client publishes it after guidance without `connectionURI` asks.\n- **Member names** follow WebRTC style throughout: goawayCount, congestionWindow, total\u2026Time for summed durations, frameWidth/frameHeight, switchCount, totalBlockedTime and the others in the naming table.\n- **New members**: `session.startedAt`; `subscription.paused` (replacing `forward`, after MoQT's PAUSED), `firstObjectTime`, `totalPauseTime`; `errorCode` and `reason` with `ended` on session and subscription.\n- **Track names** always reported in sets that describe a track.\n- **Guidance** names the reports the server asks for and where. `delivery` is gone, and catalog, guidance and configuration requests are independent.\n- **Export** cut to a scope statement. Reporter IDs last a run; `sequence` counts per request and continues across moves.\n- **Example report** with readable set IDs and the new members.\n\nChecks: builds with kramdown-rfc and xml2rfc with no warnings. The CDDL from both drafts accepts the example and real reports from aiomoqt-relay and the G5 player, and rejects the old shapes (`forward`, `delivery`, `reporter.role`).",
+      "createdAt": "2026-12-21T20:33:39Z",
+      "updatedAt": "2026-12-21T20:39:00Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "629591380302716bc28673cf592d48d4a33b019c",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "gmarzot-session-track",
+      "headRefOid": "7816049febd250a4614f017288d0f522b596f4a7",
+      "closedAt": "2026-12-21T20:38:58Z",
+      "mergedAt": "2026-12-21T20:38:58Z",
+      "mergedBy": "gmarzot",
+      "mergeCommit": {
+        "oid": "8653b0da05ef5fad5425847cb15f4ac4e07984ed"
       },
       "comments": [],
       "reviews": []
