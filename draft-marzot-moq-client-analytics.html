@@ -1311,7 +1311,7 @@ the server tells the client where to deliver its reports.<a href="#section-abstr
                     <p id="section-toc.1-1.6.2.10.2.3.1"><a href="#section-6.10.3" class="auto internal xref">6.10.3</a>.  <a href="#name-reports-from-the-client" class="internal xref">Reports from the Client</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.10.2.4">
-                    <p id="section-toc.1-1.6.2.10.2.4.1"><a href="#section-6.10.4" class="auto internal xref">6.10.4</a>.  <a href="#name-guidance" class="internal xref">Guidance</a></p>
+                    <p id="section-toc.1-1.6.2.10.2.4.1"><a href="#section-6.10.4" class="auto internal xref">6.10.4</a>.  <a href="#name-report-requests" class="internal xref">Report Requests</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.10.2.5">
                     <p id="section-toc.1-1.6.2.10.2.5.1"><a href="#section-6.10.5" class="auto internal xref">6.10.5</a>.  <a href="#name-requests-from-several-sourc" class="internal xref">Requests from Several Sources</a></p>
@@ -1437,8 +1437,7 @@ document defines a JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span
 integration with the MSF and CMSF catalog, reverse-path delivery to and
 aggregation at relays, delivery to other collection points, and redirection
 between them. A session-level track carries reports between the two
-endpoints of a session, and the server's guidance on the reports that it asks
-for.<a href="#section-1.1-2.6.1" class="pilcrow">¶</a></p>
+endpoints of a session, and each endpoint's request for the other's reports.<a href="#section-1.1-2.6.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-1.1-2.7">Joining (<a href="#joining" class="auto internal xref">Section 7</a>):</dt>
@@ -1529,11 +1528,11 @@ reporter uses for media, so that the first collection point is its edge relay.<a
 the other Metric Reports about that session (<a href="#session-track" class="auto internal xref">Section 6.10</a>).<a href="#section-2-3.18.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-3.19">Guidance:</dt>
+<dt id="section-2-3.19">Report request:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.20">
-          <p id="section-2-3.20.1">A request that the server of a MoQT session gives its client on its
-session-level analytics track, saying which Metric Reports the server asks for
-and where (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>).<a href="#section-2-3.20.1" class="pilcrow">¶</a></p>
+          <p id="section-2-3.20.1">A request that either endpoint of a MoQT session gives the other on its
+session-level analytics track, saying which Metric Reports it asks for, how
+often, and, from a server, where (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>).<a href="#section-2-3.20.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.21">Session UID:</dt>
@@ -2847,9 +2846,10 @@ of the complete sample that the report updates.<a href="#section-5-2.10.1" class
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.13">
-<code>guidance</code>:</dt>
+<code>reportRequest</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.14">
-          <p id="section-5-2.14.1"><span class="bcp14">OPTIONAL</span>. Guidance from the server of a session to its client (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>).
+          <p id="section-5-2.14.1"><span class="bcp14">OPTIONAL</span>. One endpoint's request for the other endpoint's reports, on a
+session-level analytics track (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>).
 It is present only in reports on the server's session-level analytics track.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
@@ -2909,14 +2909,21 @@ metric set in a report that its entity has ceased to exist.<a href="#section-5.2
 <p id="section-5.3-1">A delta report carries only what has changed since a complete sample
 (<a href="#complete" class="auto internal xref">Section 5.2</a>), so that a reporter can report often at less cost on paths
 without compression. It is a Metric Report with a <code>base</code> field: the
-<code>generatedAt</code> of the complete sample that it updates.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<code>generatedAt</code> of the complete sample that it updates. Delta reports are optional
+for reporters and collectors alike. A reporter sends them only when the request
+that it answers says that the collector accepts them (<code>deltaReports</code> in a catalog
+(<a href="#catalog" class="auto internal xref">Section 6.6</a>) or a report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>)), or when its configuration
+says so for a collector that it configures.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 <p id="section-5.3-2">Each metric set in a delta report carries its <code>type</code>, <code>id</code>, and <code>timestamp</code>, and
 every member whose value differs from that member of the same metric set, by
 <code>id</code>, in the complete sample. A receiver takes every other member from the
 complete sample. A metric set that the complete sample does not contain appears
 in full, and a metric set absent from a delta report is unchanged since the
 complete sample. A metric set whose entity has ended appears with <code>ended</code> set to
-<code>true</code>.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+<code>true</code>. When a member that the complete sample carries is no longer measured, the
+reporter starts a new group with a complete sample instead of sending a delta
+report. A receiver tells a delta report from a complete report by its <code>base</code>
+field.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
 <p id="section-5.3-3">A delta report is relative to its complete sample, not to an earlier delta
 report, so a receiver that misses one delta report loses only that report. A
 receiver applies a delta report only when it holds the complete sample that
@@ -3135,7 +3142,8 @@ objects in the same group (<a href="#delta-reports" class="auto internal xref">S
           <li class="normal" id="section-6.1-3.4">
             <p id="section-6.1-3.4.1">The encoding is identified by the catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or by configuration
 (<a href="#configured" class="auto internal xref">Section 6.7</a>). The session-level analytics track (<a href="#session-track" class="auto internal xref">Section 6.10</a>) and
-the tracks that guidance requests (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>) use the JSON encoding. All
+the tracks that a report request asks for (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) use the JSON
+encoding. All
 objects on a track use the same encoding.<a href="#section-6.1-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
@@ -3159,7 +3167,8 @@ upstream, an origin, or a dedicated collector. The analytics track format
 (<a href="#analytics-tracks" class="auto internal xref">Section 6.1</a>), the Metric Report (<a href="#report" class="auto internal xref">Section 5</a>), and joining
 (<a href="#joining" class="auto internal xref">Section 7</a>) are the same at every collection point. Only the endpoint
 differs, and it is selected by the catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>), by configuration
-(<a href="#configured" class="auto internal xref">Section 6.7</a>), by guidance from the server of the session (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>), or
+(<a href="#configured" class="auto internal xref">Section 6.7</a>), by a report request from the server of the session
+(<a href="#report-request" class="auto internal xref">Section 6.10.4</a>), or
 by redirection (<a href="#redirection" class="auto internal xref">Section 6.5</a>).<a href="#section-6.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -3325,7 +3334,7 @@ session on which it received the catalog, which results in reverse-path delivery
 configuration enables reporting (<a href="#configured" class="auto internal xref">Section 6.7</a>); a catalog that declares such a
 track does not by itself enable it. The configuration also determines which metric
 sets the subscriber may report.<a href="#section-6.6-4" class="pilcrow">¶</a></p>
-<p id="section-6.6-5">This document defines two additional track object fields:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
+<p id="section-6.6-5">This document defines three additional track object fields:<a href="#section-6.6-5" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-6.6-6">
           <dt id="section-6.6-6.1">
 <code>metricSets</code>:</dt>
@@ -3342,6 +3351,14 @@ is absent, the configuration of the subscriber determines the sets.<a href="#sec
             <p id="section-6.6-6.4.1"><span class="bcp14">OPTIONAL</span>. The requested time between reports, in integer milliseconds. The default is
 2000. A subscriber treats a value below 500 as 500. It <span class="bcp14">SHOULD</span> use the resulting
 interval, <span class="bcp14">MAY</span> use a longer one, and <span class="bcp14">MUST NOT</span> use a shorter one.<a href="#section-6.6-6.4.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-6.6-6.5">
+<code>deltaReports</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-6.6-6.6">
+            <p id="section-6.6-6.6.1"><span class="bcp14">OPTIONAL</span>. <code>true</code> when the collector accepts delta reports (<a href="#delta-reports" class="auto internal xref">Section 5.3</a>).
+A subscriber sends delta reports only when this field is <code>true</code>, and otherwise
+sends complete reports. The default is <code>false</code>.<a href="#section-6.6-6.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
@@ -3402,7 +3419,7 @@ which metric sets it may report for each.<a href="#section-6.7-3" class="pilcrow
         <h3 id="name-analytics-track-namespaces">
 <a href="#section-6.8" class="section-number selfRef">6.8. </a><a href="#name-analytics-track-namespaces" class="section-name selfRef">Analytics Track Namespaces</a>
         </h3>
-<p id="section-6.8-1">The catalog, configuration, or guidance (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>) that requests an
+<p id="section-6.8-1">The catalog, configuration, or report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) that requests an
 analytics track gives its Track Namespace. When the request can apply to more
 than one reporter, the namespace <span class="bcp14">MUST</span> contain the placeholder <code>%reporterId%</code>,
 which each reporter replaces with its reporter <code>id</code>, so that each reporter
@@ -3483,7 +3500,8 @@ track:<a href="#section-6.10-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-6.10-2.1">
             <p id="section-6.10-2.1.1">the server's track carries the server's view of the session
-(<a href="#server-reports" class="auto internal xref">Section 6.10.2</a>) and its guidance to the client (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>); and<a href="#section-6.10-2.1.1" class="pilcrow">¶</a></p>
+(<a href="#server-reports" class="auto internal xref">Section 6.10.2</a>) and its request for the client's reports
+(<a href="#report-request" class="auto internal xref">Section 6.10.4</a>); and<a href="#section-6.10-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.10-2.2">
             <p id="section-6.10-2.2.1">the client's track carries the client's own Metric Reports about the session
@@ -3492,7 +3510,7 @@ track:<a href="#section-6.10-1" class="pilcrow">¶</a></p>
         </ul>
 <p id="section-6.10-3">The client subscribes to the server's track. The client's track reaches the
 server either way: the server subscribes to it, or the client publishes it when
-the server's guidance asks for the client's reports.<a href="#section-6.10-3" class="pilcrow">¶</a></p>
+the server's report request asks for them.<a href="#section-6.10-3" class="pilcrow">¶</a></p>
 <p id="section-6.10-4"><span>[<a href="#RELAY-ANALYTICS" class="cite xref">RELAY-ANALYTICS</a>]</span> describes the track from the side of a relay that is the
 server of the session.<a href="#section-6.10-4" class="pilcrow">¶</a></p>
 <div id="session-track-format">
@@ -3508,7 +3526,7 @@ asks for the track of the endpoint that receives it, and a PUBLISH offers the
 track of the endpoint that sends it.<a href="#section-6.10.1-1" class="pilcrow">¶</a></p>
 <p id="section-6.10.1-2">Each endpoint has one such track, which carries all of its reports about the
 session. The server narrows the client's reports with the metric sets and the
-interval that its guidance asks for (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>). A later document can define
+interval that its report request asks for (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>). A later document can define
 further session-level tracks, for example for part of an endpoint's reports.<a href="#section-6.10.1-2" class="pilcrow">¶</a></p>
 <p id="section-6.10.1-3">An endpoint that does not serve the track rejects the request with
 DOES_NOT_EXIST, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for an unrecognized session-level track.
@@ -3530,8 +3548,9 @@ media; and<a href="#section-6.10.1-5.2.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 <p id="section-6.10.1-6">A server chooses its reporting interval, which <span class="bcp14">SHOULD NOT</span> be shorter than one
-second. A client uses the interval that the server's guidance requests, or that
-its configuration gives (<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>).<a href="#section-6.10.1-6" class="pilcrow">¶</a></p>
+second, within what the client's report request asks for. A client uses the
+interval that the server's report request asks for, or that its configuration
+gives (<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>).<a href="#section-6.10.1-6" class="pilcrow">¶</a></p>
 <p id="section-6.10.1-7">A reporter that is not part of the MoQT implementation, such as a media player,
 gives its reports to the implementation, which serves or publishes the track. Each endpoint
 joins the reports that it receives with its own by the session on which they
@@ -3558,7 +3577,12 @@ clock and the server's.<a href="#section-6.10.2-3" class="pilcrow">¶</a></p>
 <p id="section-6.10.2-4">A client <span class="bcp14">MAY</span> pass on the metric sets that it receives on the track
 (<a href="#passing-on" class="auto internal xref">Section 7.1</a>).<a href="#section-6.10.2-4" class="pilcrow">¶</a></p>
 <p id="section-6.10.2-5">A client whose configuration enables reporting <span class="bcp14">SHOULD</span> subscribe to the server's
-track, so that it receives the server's guidance.<a href="#section-6.10.2-5" class="pilcrow">¶</a></p>
+track, so that it receives the server's report request.<a href="#section-6.10.2-5" class="pilcrow">¶</a></p>
+<p id="section-6.10.2-6">Without a report request from the client, the server sends the minimum: its
+<code>session</code> set, with the session UID, and its own report request. A client asks
+for more of the server's metric sets with a report request of its own on its
+track (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>); the server honors it as its policy allows, and <span class="bcp14">MAY</span>
+send less.<a href="#section-6.10.2-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="client-reports">
@@ -3574,8 +3598,8 @@ decides:<a href="#section-6.10.3-1" class="pilcrow">¶</a></p>
               <p id="section-6.10.3-2.1.1">it subscribes to the track; or<a href="#section-6.10.3-2.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-6.10.3-2.2">
-              <p id="section-6.10.3-2.2.1">it gives guidance without <code>connectionURI</code> (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>), and the client then
-publishes the track on the session with PUBLISH.<a href="#section-6.10.3-2.2.1" class="pilcrow">¶</a></p>
+              <p id="section-6.10.3-2.2.1">it gives a report request without <code>connectionURI</code> (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>), and the
+client then publishes the track on the session with PUBLISH.<a href="#section-6.10.3-2.2.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 <p id="section-6.10.3-3">The client's MoQT implementation, not its application, publishes the track, as
@@ -3583,14 +3607,16 @@ publishes the track on the session with PUBLISH.<a href="#section-6.10.3-2.2.1" 
 server that has accepted the client's PUBLISH does not also subscribe to the
 track, and a client that serves the server's subscription to the track does not
 also publish it. The client ends a track that it published with PUBLISH_DONE
-when guidance no longer asks for its reports on the session.<a href="#section-6.10.3-3" class="pilcrow">¶</a></p>
+when the server's report request no longer asks for its reports on the session.<a href="#section-6.10.3-3" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-4">Analytics are opt-in here as well. A client <span class="bcp14">MUST NOT</span> serve or publish the track
 unless its configuration enables reporting for the server of the session
-(<a href="#configured" class="auto internal xref">Section 6.7</a>); a server that subscribes to the track or asks for it in
-guidance does not by itself enable it. A client that does not serve the track
-rejects the request with DOES_NOT_EXIST (<a href="#session-track-format" class="auto internal xref">Section 6.10.1</a>), and a
-client that does not publish it gives no answer to the guidance, so neither
-tells the server whether the client implements the track.<a href="#section-6.10.3-4" class="pilcrow">¶</a></p>
+(<a href="#configured" class="auto internal xref">Section 6.7</a>); a server that subscribes to the track or asks for it in a
+report request does not by itself enable it. A client that does not serve the
+track rejects the request with DOES_NOT_EXIST (<a href="#session-track-format" class="auto internal xref">Section 6.10.1</a>), and a
+client that does not publish it gives no answer to the report request, so
+neither tells the server whether the client implements the track. A client <span class="bcp14">MAY</span>
+publish its track only to carry its own report request, in reports without
+metric sets; such reports carry no measurements.<a href="#section-6.10.3-4" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-5">The client reports only what concerns the session on which the track is served,
 as its configuration permits: the <code>session</code>, <code>transport</code>, and <code>requests</code> sets of
 the session; the <code>outbound-track</code>, <code>inbound-track</code>, and <code>subscription</code> sets of
@@ -3598,10 +3624,10 @@ the tracks that it sends or receives on the session; the <code>media-source</cod
 <code>inbound-media</code>, and <code>playback</code> sets of those tracks; and its <code>environment</code> set.
 It <span class="bcp14">MUST NOT</span> include a metric set that describes another session, or a track that
 it sends or receives only on another session.<a href="#section-6.10.3-5" class="pilcrow">¶</a></p>
-<p id="section-6.10.3-6">When the server's guidance (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>) has <code>metricSets</code> or <code>reportInterval</code>,
-the client applies them as it applies the catalog fields of the same names
-(<a href="#catalog" class="auto internal xref">Section 6.6</a>). Otherwise its configuration selects the metric sets and the
-interval.<a href="#section-6.10.3-6" class="pilcrow">¶</a></p>
+<p id="section-6.10.3-6">When the server's report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) has <code>metricSets</code>,
+<code>reportInterval</code>, or <code>deltaReports</code>, the client applies them as it applies the
+catalog fields of the same names (<a href="#catalog" class="auto internal xref">Section 6.6</a>). Otherwise its configuration
+selects the metric sets and the interval, and the client sends complete reports.<a href="#section-6.10.3-6" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-7">Delivery on the client's track is reverse-path delivery (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>) that
 ends at the server. The server joins the reports with its own metric sets for
 the session without an identifier (<a href="#joining" class="auto internal xref">Section 7</a>), and no namespace is announced
@@ -3609,53 +3635,56 @@ for each client. The operator of the server asked for the reports, and is their
 requesting party.<a href="#section-6.10.3-7" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="guidance">
+<div id="report-request">
 <section id="section-6.10.4">
-          <h4 id="name-guidance">
-<a href="#section-6.10.4" class="section-number selfRef">6.10.4. </a><a href="#name-guidance" class="section-name selfRef">Guidance</a>
+          <h4 id="name-report-requests">
+<a href="#section-6.10.4" class="section-number selfRef">6.10.4. </a><a href="#name-report-requests" class="section-name selfRef">Report Requests</a>
           </h4>
-<p id="section-6.10.4-1">A server <span class="bcp14">MAY</span> give guidance in the <code>guidance</code> field of its reports on its
-session-level analytics track (<a href="#report" class="auto internal xref">Section 5</a>). Guidance is the request of the
-server's operator for this session. It tells the client which reports the server
-asks for, and where the server wants them. A reporter <span class="bcp14">MUST NOT</span> include
-<code>guidance</code> in other reports, and a receiver ignores it there.<a href="#section-6.10.4-1" class="pilcrow">¶</a></p>
-<p id="section-6.10.4-2">The <code>guidance</code> map has the following fields, each <span class="bcp14">OPTIONAL</span>:<a href="#section-6.10.4-2" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-6.10.4-3">
-            <dt id="section-6.10.4-3.1">
+<p id="section-6.10.4-1">Either endpoint <span class="bcp14">MAY</span> include a <code>reportRequest</code> field in its reports on its
+session-level analytics track (<a href="#report" class="auto internal xref">Section 5</a>). A report request is the request of
+that endpoint's operator for the other endpoint's reports about this session:
+which metric sets, how often, and, from a server, where. A reporter <span class="bcp14">MUST NOT</span>
+include <code>reportRequest</code> in other reports, and a receiver ignores it there.<a href="#section-6.10.4-1" class="pilcrow">¶</a></p>
+<p id="section-6.10.4-2">A server's report request asks for the client's reports (<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>). A
+client's report request asks for the server's reports on the server's track
+(<a href="#server-reports" class="auto internal xref">Section 6.10.2</a>).<a href="#section-6.10.4-2" class="pilcrow">¶</a></p>
+<p id="section-6.10.4-3">The <code>reportRequest</code> map has the following fields, each <span class="bcp14">OPTIONAL</span>:<a href="#section-6.10.4-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-6.10.4-4">
+            <dt id="section-6.10.4-4.1">
+<code>metricSets</code>, <code>reportInterval</code>, <code>deltaReports</code>:</dt>
+            <dd style="margin-left: 1.5em" id="section-6.10.4-4.2">
+              <p id="section-6.10.4-4.2.1">As for the catalog fields of the same names (<a href="#catalog" class="auto internal xref">Section 6.6</a>), for the reports that
+the endpoint asks for.<a href="#section-6.10.4-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+<dt id="section-6.10.4-4.3">
 <code>connectionURI</code>:</dt>
-            <dd style="margin-left: 1.5em" id="section-6.10.4-3.2">
-              <p id="section-6.10.4-3.2.1">The URI of a collection point at which the server asks for the client's
-reports.<a href="#section-6.10.4-3.2.1" class="pilcrow">¶</a></p>
+            <dd style="margin-left: 1.5em" id="section-6.10.4-4.4">
+              <p id="section-6.10.4-4.4.1">Only from a server. The URI of a collection point at which the server asks for
+the client's reports.<a href="#section-6.10.4-4.4.1" class="pilcrow">¶</a></p>
 </dd>
             <dd class="break"></dd>
-<dt id="section-6.10.4-3.3">
+<dt id="section-6.10.4-4.5">
 <code>namespace</code>, <code>trackName</code>:</dt>
-            <dd style="margin-left: 1.5em" id="section-6.10.4-3.4">
-              <p id="section-6.10.4-3.4.1">The Track Namespace, as a list of strings, and the Track Name of the analytics
-track on which the server asks for the client's reports at that collection
-point (<a href="#analytics-namespace" class="auto internal xref">Section 6.8</a>). Present only with <code>connectionURI</code>, and a server
-that gives <code>connectionURI</code> <span class="bcp14">MUST</span> give both.<a href="#section-6.10.4-3.4.1" class="pilcrow">¶</a></p>
+            <dd style="margin-left: 1.5em" id="section-6.10.4-4.6">
+              <p id="section-6.10.4-4.6.1">Only from a server. The Track Namespace, as a list of strings, and the Track
+Name of the analytics track on which the server asks for the client's reports
+at that collection point (<a href="#analytics-namespace" class="auto internal xref">Section 6.8</a>). Present only with
+<code>connectionURI</code>, and a server that gives <code>connectionURI</code> <span class="bcp14">MUST</span> give both.<a href="#section-6.10.4-4.6.1" class="pilcrow">¶</a></p>
 </dd>
             <dd class="break"></dd>
-<dt id="section-6.10.4-3.5">
+<dt id="section-6.10.4-4.7">
 <code>authInfo</code>:</dt>
-            <dd style="margin-left: 1.5em" id="section-6.10.4-3.6">
-              <p id="section-6.10.4-3.6.1">The authorization for publishing that track, as for the field of the same name
-in an MSF track object (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>).<a href="#section-6.10.4-3.6.1" class="pilcrow">¶</a></p>
-</dd>
-            <dd class="break"></dd>
-<dt id="section-6.10.4-3.7">
-<code>metricSets</code>, <code>reportInterval</code>:</dt>
-            <dd style="margin-left: 1.5em" id="section-6.10.4-3.8">
-              <p id="section-6.10.4-3.8.1">As for the catalog fields of the same names (<a href="#catalog" class="auto internal xref">Section 6.6</a>), for the reports that
-the server asks for.<a href="#section-6.10.4-3.8.1" class="pilcrow">¶</a></p>
+            <dd style="margin-left: 1.5em" id="section-6.10.4-4.8">
+              <p id="section-6.10.4-4.8.1">Only from a server. The authorization for publishing that track, as for the
+field of the same name in an MSF track object (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>).<a href="#section-6.10.4-4.8.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 </dl>
-<span id="name-guidance-in-a-metric-report"></span><figure id="figure-3">
-            <div class="lang-json sourcecode" id="section-6.10.4-4.1">
+<span id="name-a-servers-report-request"></span><figure id="figure-3">
+            <div class="lang-json sourcecode" id="section-6.10.4-5.1">
 <pre>
-"guidance": {
+"reportRequest": {
   "connectionURI": "moqt://collector.example.net:4443",
   "namespace": ["analytics", "edge7", "%reporterId%"],
   "trackName": "analytics",
@@ -3663,34 +3692,50 @@ the server asks for.<a href="#section-6.10.4-3.8.1" class="pilcrow">¶</a></p>
     "cat": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..."
   },
   "metricSets": ["transport", "inbound-track", "playback"],
-  "reportInterval": 5000
+  "reportInterval": 5000,
+  "deltaReports": true
 }
 </pre>
 </div>
 <figcaption><a href="#figure-3" class="selfRef">Figure 3</a>:
-<a href="#name-guidance-in-a-metric-report" class="selfRef">Guidance in a Metric Report</a>
+<a href="#name-a-servers-report-request" class="selfRef">A Server's Report Request</a>
             </figcaption></figure>
-<p id="section-6.10.4-5">Guidance without <code>connectionURI</code> asks for the client's reports on this session,
-on the client's session-level analytics track (<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>). Guidance
-with <code>connectionURI</code>, <code>namespace</code>, and <code>trackName</code> asks for them at that
-collection point instead: the client publishes that track there, and
-establishes a MoQT session to it if needed, as for reporter-configured delivery
-(<a href="#configured" class="auto internal xref">Section 6.7</a>). Either way, the server can also subscribe to the client's
-session-level analytics track.<a href="#section-6.10.4-5" class="pilcrow">¶</a></p>
-<p id="section-6.10.4-6">Guidance applies only to the reports that the server asks for. It does not
+<span id="name-a-clients-report-request"></span><figure id="figure-4">
+            <div class="lang-json sourcecode" id="section-6.10.4-6.1">
+<pre>
+"reportRequest": {
+  "metricSets": ["session", "transport", "subscription"],
+  "reportInterval": 2000
+}
+</pre>
+</div>
+<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<a href="#name-a-clients-report-request" class="selfRef">A Client's Report Request</a>
+            </figcaption></figure>
+<p id="section-6.10.4-7">A server's report request without <code>connectionURI</code> asks for the client's reports
+on this session, on the client's session-level analytics track
+(<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>). With <code>connectionURI</code>, <code>namespace</code>, and <code>trackName</code>, it asks
+for them at that collection point instead: the client publishes that track
+there, and establishes a MoQT session to it if needed, as for
+reporter-configured delivery (<a href="#configured" class="auto internal xref">Section 6.7</a>). Either way, the server can also
+subscribe to the client's session-level analytics track.<a href="#section-6.10.4-7" class="pilcrow">¶</a></p>
+<p id="section-6.10.4-8">A report request applies only to the reports that it asks for. It does not
 change the analytics tracks that the client delivers for other requests, such as
-a catalog's, whether on this session or at other collection points. Each server
-guides only the session on which it serves the track.<a href="#section-6.10.4-6" class="pilcrow">¶</a></p>
-<p id="section-6.10.4-7">Each <code>guidance</code> map replaces the one before it. A server that gives guidance
-includes it in every report in which it includes every current metric set
-(<a href="#complete" class="auto internal xref">Section 5.2</a>), and in the first report after the guidance changes. A report
-without <code>guidance</code> leaves the guidance in effect unchanged. The latest guidance
-received is in effect until the session ends. When it changes, the client moves
-the track that guidance asks for accordingly. As after a Redirect, it does not
-resend reports that it has already delivered, and <code>sequence</code> continues.<a href="#section-6.10.4-7" class="pilcrow">¶</a></p>
-<p id="section-6.10.4-8">Guidance does not enable reporting, and does not widen the metric sets that the
-client's configuration permits. A client honors the server's requests only when
-its configuration enables reporting for the server of the session.<a href="#section-6.10.4-8" class="pilcrow">¶</a></p>
+a catalog's, whether on this session or at other collection points, and concerns
+only the session on which it is sent.<a href="#section-6.10.4-8" class="pilcrow">¶</a></p>
+<p id="section-6.10.4-9">Each <code>reportRequest</code> map replaces the one before it. An endpoint that gives a
+report request includes it in every report in which it includes every current
+metric set (<a href="#complete" class="auto internal xref">Section 5.2</a>), and in the first report after the request changes. A
+report without <code>reportRequest</code> leaves the request in effect unchanged, and an
+empty <code>reportRequest</code> withdraws it. The latest report request received is in
+effect until the session ends. When a server's
+request changes, the client moves the track that it asks for accordingly. As
+after a Redirect, it does not resend reports that it has already delivered, and
+<code>sequence</code> continues.<a href="#section-6.10.4-9" class="pilcrow">¶</a></p>
+<p id="section-6.10.4-10">A report request does not enable reporting, and does not widen the metric sets
+that the receiving endpoint's configuration or policy permits. A client honors a
+server's report request only when its configuration enables reporting for the
+server of the session.<a href="#section-6.10.4-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="several-requests">
@@ -3700,14 +3745,15 @@ its configuration enables reporting for the server of the session.<a href="#sect
           </h4>
 <p id="section-6.10.5-1">A client can receive requests for analytics from three sources: a catalog, on
 behalf of the service that publishes the content; the server of its session, in
-guidance or by subscribing to the client's track, on behalf of the server's
+a report request or by subscribing to the client's track, on behalf of the server's
 operator; and its own configuration. They are separate requests, each with its
 own requesting party. The client honors each one that its configuration allows,
 with the metric sets and the interval that each one asks for, and none of them
 cancels another.<a href="#section-6.10.5-1" class="pilcrow">¶</a></p>
 <p id="section-6.10.5-2">The client's configuration prevails over every request. It can limit the
 collection points to which the client delivers reports. A client that a catalog
-or guidance directs to a collection point that its configuration does not permit
+or a report request directs to a collection point that its configuration does not
+permit
 does not send those reports, there or elsewhere. How a server or a service
 responds to a client that does not send the reports it asks for is outside the
 scope of this document.<a href="#section-6.10.5-2" class="pilcrow">¶</a></p>
@@ -3784,7 +3830,7 @@ to the peer receives both views of the session. A reporter that does so:<a href=
             <p id="section-7.1-2.3.1">leaves its other members, including <code>timestamp</code> and <code>sessionUid</code>, unchanged.<a href="#section-7.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-7.1-3">It does not pass on the peer's <code>guidance</code>, which can carry authorization.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.1-3">It does not pass on the peer's <code>reportRequest</code>, which can carry authorization.<a href="#section-7.1-3" class="pilcrow">¶</a></p>
 <p id="section-7.1-4">The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports <span class="bcp14">SHOULD</span> prefer them.<a href="#section-7.1-4" class="pilcrow">¶</a></p>
 </section>
@@ -4133,11 +4179,12 @@ another endpoint. A subscriber <span class="bcp14">MUST NOT</span> follow a <cod
 that it did not receive from an authenticated, authorized source, since otherwise
 an attacker could direct subscribers to connect to arbitrary hosts. Tokens in the
 catalog <span class="bcp14">SHOULD</span> be scoped to the analytics track and have a short lifetime.<a href="#section-10-3" class="pilcrow">¶</a></p>
-<p id="section-10-4">A <code>connectionURI</code> in guidance (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>) also directs a client to another
-endpoint. A client <span class="bcp14">MUST NOT</span> follow a <code>connectionURI</code> from guidance that it did
-not receive from the server of an authenticated MoQT session. Tokens in guidance
-<span class="bcp14">SHOULD</span> be scoped to the analytics track and have a short lifetime. Guidance lets
-a server ask for reports at another collection point, as a catalog can. It gives
+<p id="section-10-4">A <code>connectionURI</code> in a report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) also directs a client
+to another endpoint. A client <span class="bcp14">MUST NOT</span> follow a <code>connectionURI</code> from a report
+request that it did not receive from the server of an authenticated MoQT session.
+Tokens in a report request <span class="bcp14">SHOULD</span> be scoped to the analytics track and have a
+short lifetime. A report request lets a server ask for reports at another
+collection point, as a catalog can. It gives
 the server no control over analytics tracks that the client delivers for other
 requests, and does not enable reporting.<a href="#section-10-4" class="pilcrow">¶</a></p>
 <p id="section-10-5">Collectors and relays <span class="bcp14">SHOULD</span> limit the size and rate of Metric Reports and the
@@ -4487,7 +4534,7 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <p id="appendix-A-1">The following CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> specifies the Metric Report data model. It applies
 directly to the JSON encoding; other encodings represent it as described in
 <a href="#encodings" class="auto internal xref">Section 5.5</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
-<span id="name-metric-report-cddl"></span><figure id="figure-4">
+<span id="name-metric-report-cddl"></span><figure id="figure-5">
         <div class="breakable lang-cddl sourcecode" id="appendix-A-2.1">
 <pre>
 metric-report = {
@@ -4497,7 +4544,7 @@ metric-report = {
   ? sequence: uint,
   ? base: timestamp,               ; delta reports only
   sets: [* metric-set],
-  ? guidance: guidance,
+  ? reportRequest: report-request,
   * ext-key =&gt; any,
 }
 
@@ -4529,13 +4576,14 @@ reporter-location = {
   ? region: tstr .regexp "[A-Z]{2}-[A-Z0-9]{1,3}",
 }
 
-; Only on the server's session-level analytics track
-guidance = {
-  ? connectionURI: tstr,
+; Only on a session-level analytics track
+report-request = {
+  ? connectionURI: tstr,           ; from a server only
   track-ref,                       ; with connectionURI only
   ? authInfo: { * tstr =&gt; any },   ; as in an MSF track object
   ? metricSets: [+ tstr],
   ? reportInterval: uint,          ; milliseconds
+  ? deltaReports: bool,
   * ext-key =&gt; any,
 }
 
@@ -4785,20 +4833,21 @@ extension-set = {
 }
 </pre>
 </div>
-<figcaption><a href="#figure-4" class="selfRef">Figure 4</a>:
+<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
 <a href="#name-metric-report-cddl" class="selfRef">Metric Report CDDL</a>
         </figcaption></figure>
 <p id="appendix-A-3">The following group adds the fields of <a href="#catalog" class="auto internal xref">Section 6.6</a> to an MSF track object:<a href="#appendix-A-3" class="pilcrow">¶</a></p>
-<span id="name-catalog-fields-cddl"></span><figure id="figure-5">
+<span id="name-catalog-fields-cddl"></span><figure id="figure-6">
         <div class="lang-cddl sourcecode" id="appendix-A-4.1">
 <pre>
 analytics-track-fields = (
   ? metricSets: [+ tstr],
   ? reportInterval: uint,   ; milliseconds
+  ? deltaReports: bool,
 )
 </pre>
 </div>
-<figcaption><a href="#figure-5" class="selfRef">Figure 5</a>:
+<figcaption><a href="#figure-6" class="selfRef">Figure 6</a>:
 <a href="#name-catalog-fields-cddl" class="selfRef">Catalog Fields CDDL</a>
         </figcaption></figure>
 </section>
@@ -4857,7 +4906,7 @@ repeatedly, such as <code>bufferLevel</code> or <code>availableBitrate</code>, o
 gauge sufficient for a collector that also receives the unaggregated sets?<a href="#appendix-B-3.9.1" class="pilcrow">¶</a></p>
 </li>
         <li id="appendix-B-3.10">
-          <p id="appendix-B-3.10.1">Should guidance carry further information about the hop, such as the name or
+          <p id="appendix-B-3.10.1">Should a report request carry further information about the hop, such as the name or
 region of the edge relay, or a sampling rate? The session UID already lets
 the operator find its own records of the session, and a server samples by
 asking for reports on some sessions only.<a href="#appendix-B-3.10.1" class="pilcrow">¶</a></p>
