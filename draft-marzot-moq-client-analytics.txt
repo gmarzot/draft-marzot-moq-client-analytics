@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 24 June 2027                                      Cisco Systems
-                                                        21 December 2026
+Expires: 25 June 2027                                      Cisco Systems
+                                                        22 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 24 June 2027.
+   This Internet-Draft will expire on 25 June 2027.
 
 Copyright Notice
 
@@ -896,8 +896,9 @@ Table of Contents
       also contain a userId, an opaque identifier of the user that the
       application supplies, for example from the accounts of its
       service.  How a userId is assigned and how long it persists are
-      outside the scope of this document.  The map MAY also contain the
-      client and location maps described in Section 5.3.
+      outside the scope of this document.  The map MAY also contain a
+      displayName for display (Section 5.1), and the client and location
+      maps described in Section 5.3.
 
    generatedAt:  The time the report was generated, in milliseconds
       since the Unix epoch.
@@ -938,6 +939,14 @@ Table of Contents
    moves an analytics track to another collection point or another
    session (Section 6.5), and MUST use a new one when it restarts and
    reuses metric set identifiers.
+
+   A reporter MAY also give a displayName: UTF-8 text of 1 to 128 bytes
+   in Unicode Normalization Form C [UAX15], without control or format
+   characters, such as the name of a relay or a channel in any script.
+   It is for display only.  A collector MUST NOT use it to identify,
+   match, deduplicate, or join reports; the id does that.  Names that
+   look the same can differ in their bytes, and different names can look
+   the same.
 
 5.2.  Complete Reports
 
@@ -1954,7 +1963,8 @@ Table of Contents
 
    A userId (Section 5) links a user's reports across sessions.  A
    reporter MUST NOT include one unless its application or configuration
-   supplies it, and collectors SHOULD treat it as personal data.
+   supplies it, and collectors SHOULD treat it as personal data.  The
+   same applies to a displayName (Section 5.1), which can name a person.
 
    The client and location maps (Section 5.3) can help to identify a
    user, particularly in combination.  A reporter SHOULD include only
@@ -2195,6 +2205,10 @@ Informative References
               01, 6 July 2026, <https://datatracker.ietf.org/doc/html/
               draft-ietf-moq-secure-objects-01>.
 
+   [UAX15]    Unicode Consortium, "Unicode Normalization Forms", Unicode
+              Standard Annex 15,
+              <https://www.unicode.org/reports/tr15/>.
+
    [WEBRTC-STATS]
               W3C, "Identifiers for WebRTC's Statistics API",
               <https://www.w3.org/TR/webrtc-stats/>.
@@ -2222,6 +2236,7 @@ Appendix A.  CDDL
    reporter = {
      id: tstr .regexp "[A-Za-z0-9._-]{1,64}",
      ? relay: true,
+     ? displayName: tstr .size (1..128),  ; for display only
      ? userId: tstr,
      ? client: client,
      ? location: reporter-location,
