@@ -955,15 +955,15 @@ Table of Contents
 
 5.2.  Complete Reports
 
-   A collector can begin to receive an analytics track at any time, and
-   needs metric sets that seldom change, such as session.  A reporter
-   MUST therefore include every current metric set in the first group of
-   the track, and after that in at least one group every 30 seconds, or
-   in every group when its reporting interval is longer.  The reports
-   generated at one time that together carry every current metric set
-   are a complete sample.  In other groups, a reporter MAY omit a metric
-   set in which no member other than timestamp has changed since it was
-   last reported, or send delta reports (Section 5.3).
+   A receiver needs metric sets that seldom change, such as session,
+   whenever it starts to receive a track.  The reports generated at one
+   time that together carry every current metric set are a complete
+   sample.  A reporter MUST send a complete sample first, and again
+   where its receivers can start to receive the track; how often depends
+   on the receivers it serves and is the reporter's choice.  In other
+   reports, a reporter MAY omit a metric set in which no member other
+   than timestamp has changed since it was last reported, or send delta
+   reports (Section 5.3).
 
    When the entity that a metric set describes ceases to exist, the
    reporter SHOULD report the set once more with its final values and
@@ -1003,13 +1003,10 @@ Table of Contents
 
    On an analytics track, the delta reports that update a complete
    sample are later objects of the group that starts with it
-   (Section 6.1).  A reporter starts a new group with a complete sample
-   at least as often as Section 5.2 requires, and when a delta report
-   would be about as large as a complete sample.  A subscriber that
-   joins in the middle of a group obtains the group's complete sample
-   with a joining FETCH ([MOQT]), or waits for the next group.  A
-   collector that does not support delta reports reads only the complete
-   sample of each group.
+   (Section 6.1).  A subscriber that joins in the middle of a group
+   obtains the group's complete sample with a joining FETCH ([MOQT]), or
+   waits for the next group.  A collector that does not support delta
+   reports reads only the complete sample of each group.
 
 5.4.  Client and Location
 
@@ -1167,20 +1164,17 @@ Table of Contents
    an analytics track.  Analytics tracks are ordinary MoQT tracks, so
    subscription, relay forwarding, caching, and FETCH all follow [MOQT].
 
-   Analytics tracks map Metric Reports onto MoQT objects as follows:
-
-   *  Each group starts with the reports generated at one time.  The
-      Group ID SHOULD be their generatedAt value, consistent with the
-      MSF metrics track.  Group IDs MUST increase.
+   How a reporter places reports in groups, subgroups, streams, or
+   datagrams is its choice within [MOQT], subject to the following:
 
    *  Each object carries exactly one Metric Report that can be decoded
       independently.  A reporter MAY split the metric sets generated at
-      one time across several objects in the same group, for example to
-      limit object size.
+      one time across several objects, for example to limit object size.
 
-   *  A reporter either starts a new group for each generation time, or
-      follows a complete sample (Section 5.2) with delta reports that
-      update it, as later objects in the same group (Section 5.3).
+   *  Group IDs increase with the time of the reports that they carry.
+
+   *  A delta report is a later object of the group whose first objects
+      carry its complete sample (Section 5.3).
 
    *  The encoding is identified by the catalog (Section 6.6) or by
       configuration (Section 6.7).  The session-level analytics track
@@ -1362,9 +1356,10 @@ Table of Contents
       the sets.
 
    reportInterval:  OPTIONAL.  The requested time between reports, in
-      integer milliseconds.  The default is 2000.  A subscriber treats a
-      value below 500 as 500.  It SHOULD use the resulting interval, MAY
-      use a longer one, and MUST NOT use a shorter one.
+      integer milliseconds.  A subscriber SHOULD use it, MAY use a
+      longer one, and MUST NOT use a shorter one.  When the field is
+      absent, the configuration of the subscriber determines the
+      interval.
 
    deltaReports:  OPTIONAL. true when the collector accepts delta
       reports (Section 5.3).  A subscriber sends delta reports only when
@@ -1529,10 +1524,10 @@ Table of Contents
 
    *  MAY end the track at any time with PUBLISH_DONE.
 
-   A server chooses its reporting interval, which SHOULD NOT be shorter
-   than one second, within what the client's report request asks for.  A
-   client uses the interval that the server's report request asks for,
-   or that its configuration gives (Section 6.10.3).
+   A server chooses its reporting interval within what the client's
+   report request asks for.  A client uses the interval that the
+   server's report request asks for, or that its configuration gives
+   (Section 6.10.3).
 
    A reporter that is not part of the MoQT implementation, such as a
    media player, gives its reports to the implementation, which serves
@@ -1564,9 +1559,11 @@ Table of Contents
 
    Without a report request from the client, the server sends the
    minimum: its session set, with the session UID, and its own report
-   request.  A client asks for more of the server's metric sets with a
-   report request of its own on its track (Section 6.10.4); the server
-   honors it as its policy allows, and MAY send less.
+   request.  A server always includes its session set; a client's
+   metricSets selects which further sets it sends.  A client asks for
+   more of the server's metric sets with a report request of its own on
+   its track (Section 6.10.4); the server honors it as its policy
+   allows, and MAY send less.
 
 6.10.3.  Reports from the Client
 
