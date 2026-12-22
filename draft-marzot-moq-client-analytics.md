@@ -81,6 +81,14 @@ informative:
     seriesinfo:
       CTA: "5006"
     date: false
+  UAX15:
+    title: "Unicode Normalization Forms"
+    target: https://www.unicode.org/reports/tr15/
+    author:
+      org: Unicode Consortium
+    seriesinfo:
+      "Unicode Standard Annex": "15"
+    date: false
   OPENMETRICS:
     title: "OpenMetrics"
     target: https://github.com/prometheus/OpenMetrics/blob/main/specification/OpenMetrics.md
@@ -932,7 +940,8 @@ fields:
   map MAY also contain a `userId`, an opaque identifier of the user that the
   application supplies, for example from the accounts of its service. How a `userId`
   is assigned and how long it persists are outside the scope of this document. The map
-  MAY also contain the `client` and `location` maps described in {{client}}.
+  MAY also contain a `displayName` for display ({{reporter-id}}), and the `client` and
+  `location` maps described in {{client}}.
 
 `generatedAt`:
 : The time the report was generated, in milliseconds since the Unix epoch.
@@ -972,6 +981,13 @@ example as 16 hexadecimal digits. A reporter MUST keep its `id` for as long as i
 runs, including when it moves an analytics track to another collection point or
 another session ({{redirection}}), and MUST use a new one when it restarts and
 reuses metric set identifiers.
+
+A reporter MAY also give a `displayName`: UTF-8 text of 1 to 128 bytes in Unicode
+Normalization Form C {{UAX15}}, without control or format characters, such as the
+name of a relay or a channel in any script. It is for display only. A collector
+MUST NOT use it to identify, match, deduplicate, or join reports; the `id` does
+that. Names that look the same can differ in their bytes, and different names can
+look the same.
 
 ## Complete Reports {#complete}
 
@@ -1877,7 +1893,8 @@ track, or a collector that the reporter's configuration names ({{cardinality}}).
 
 A `userId` ({{report}}) links a user's reports across sessions. A reporter MUST
 NOT include one unless its application or configuration supplies it, and
-collectors SHOULD treat it as personal data.
+collectors SHOULD treat it as personal data. The same applies to a `displayName`
+({{reporter-id}}), which can name a person.
 
 The `client` and `location` maps ({{client}}) can help to identify a user,
 particularly in combination. A reporter SHOULD include only the fields that the
@@ -2012,6 +2029,7 @@ metric-report = {
 reporter = {
   id: tstr .regexp "[A-Za-z0-9._-]{1,64}",
   ? relay: true,
+  ? displayName: tstr .size (1..128),  ; for display only
   ? userId: tstr,
   ? client: client,
   ? location: reporter-location,
