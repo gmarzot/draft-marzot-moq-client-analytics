@@ -2920,7 +2920,10 @@ every member whose value differs from that member of the same metric set, by
 complete sample. A metric set that the complete sample does not contain appears
 in full, and a metric set absent from a delta report is unchanged since the
 complete sample. A metric set whose entity has ended appears with <code>ended</code> set to
-<code>true</code>.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+<code>true</code>. When a member that the complete sample carries is no longer measured, the
+reporter starts a new group with a complete sample instead of sending a delta
+report. A receiver tells a delta report from a complete report by its <code>base</code>
+field.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
 <p id="section-5.3-3">A delta report is relative to its complete sample, not to an earlier delta
 report, so a receiver that misses one delta report loses only that report. A
 receiver applies a delta report only when it holds the complete sample that
@@ -3723,8 +3726,9 @@ only the session on which it is sent.<a href="#section-6.10.4-8" class="pilcrow"
 <p id="section-6.10.4-9">Each <code>reportRequest</code> map replaces the one before it. An endpoint that gives a
 report request includes it in every report in which it includes every current
 metric set (<a href="#complete" class="auto internal xref">Section 5.2</a>), and in the first report after the request changes. A
-report without <code>reportRequest</code> leaves the request in effect unchanged. The latest
-report request received is in effect until the session ends. When a server's
+report without <code>reportRequest</code> leaves the request in effect unchanged, and an
+empty <code>reportRequest</code> withdraws it. The latest report request received is in
+effect until the session ends. When a server's
 request changes, the client moves the track that it asks for accordingly. As
 after a Redirect, it does not resend reports that it has already delivered, and
 <code>sequence</code> continues.<a href="#section-6.10.4-9" class="pilcrow">¶</a></p>
