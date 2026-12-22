@@ -953,6 +953,10 @@ fields:
   reporter moves the analytics track to another collection point
   ({{redirection}}).
 
+`base`:
+: OPTIONAL. Present only in a delta report ({{delta-reports}}): the `generatedAt`
+  of the complete sample that the report updates.
+
 `sets`:
 : A list of metric sets.
 
@@ -995,13 +999,43 @@ A collector can begin to receive an analytics track at any time, and needs metri
 sets that seldom change, such as `session`. A reporter MUST therefore include
 every current metric set in the first group of the track, and after that in at
 least one group every 30 seconds, or in every group when its reporting interval is
-longer. In other groups, a reporter MAY omit a metric set in which no member other
-than `timestamp` has changed since it was last reported.
+longer. The reports generated at one time that together carry every current
+metric set are a complete sample. In other groups, a reporter MAY omit a metric
+set in which no member other than `timestamp` has changed since it was last
+reported, or send delta reports ({{delta-reports}}).
 
 When the entity that a metric set describes ceases to exist, the reporter SHOULD
 report the set once more with its final values and `ended` set to `true`. It MUST
 NOT report the set after that. A collector MUST NOT conclude from the absence of a
 metric set in a report that its entity has ceased to exist.
+
+## Delta Reports {#delta-reports}
+
+A delta report carries only what has changed since a complete sample
+({{complete}}), so that a reporter can report often at less cost on paths
+without compression. It is a Metric Report with a `base` field: the
+`generatedAt` of the complete sample that it updates.
+
+Each metric set in a delta report carries its `type`, `id`, and `timestamp`, and
+every member whose value differs from that member of the same metric set, by
+`id`, in the complete sample. A receiver takes every other member from the
+complete sample. A metric set that the complete sample does not contain appears
+in full, and a metric set absent from a delta report is unchanged since the
+complete sample. A metric set whose entity has ended appears with `ended` set to
+`true`.
+
+A delta report is relative to its complete sample, not to an earlier delta
+report, so a receiver that misses one delta report loses only that report. A
+receiver applies a delta report only when it holds the complete sample that
+`base` names, and otherwise ignores it until the next complete sample.
+
+On an analytics track, the delta reports that update a complete sample are later
+objects of the group that starts with it ({{analytics-tracks}}). A reporter
+starts a new group with a complete sample at least as often as {{complete}}
+requires, and when a delta report would be about as large as a complete sample. A
+subscriber that joins in the middle of a group obtains the group's complete
+sample with a joining FETCH ({{MOQT}}), or waits for the next group. A collector
+that does not support delta reports reads only the complete sample of each group.
 
 ## Client and Location {#client}
 
@@ -1151,13 +1185,15 @@ forwarding, caching, and FETCH all follow {{MOQT}}.
 
 Analytics tracks map Metric Reports onto MoQT objects as follows:
 
-* Each group carries the reports generated at one time. The Group ID SHOULD be
-  the `generatedAt` value of the reports in the group, consistent with the MSF
-  metrics track. Group IDs MUST increase.
-* Each object carries exactly one complete Metric Report. A reporter MAY split
-  the metric sets generated at one time across several objects in the same
-  group, for example to limit object size. Each such object MUST be a complete
-  Metric Report that can be decoded independently.
+* Each group starts with the reports generated at one time. The Group ID SHOULD
+  be their `generatedAt` value, consistent with the MSF metrics track. Group IDs
+  MUST increase.
+* Each object carries exactly one Metric Report that can be decoded
+  independently. A reporter MAY split the metric sets generated at one time
+  across several objects in the same group, for example to limit object size.
+* A reporter either starts a new group for each generation time, or follows a
+  complete sample ({{complete}}) with delta reports that update it, as later
+  objects in the same group ({{delta-reports}}).
 * The encoding is identified by the catalog ({{catalog}}) or by configuration
   ({{configured}}). The session-level analytics track ({{session-track}}) and
   the tracks that guidance requests ({{guidance}}) use the JSON encoding. All
@@ -2021,6 +2057,7 @@ metric-report = {
   reporter: reporter,
   generatedAt: timestamp,
   ? sequence: uint,
+  ? base: timestamp,               ; delta reports only
   sets: [* metric-set],
   ? guidance: guidance,
   * ext-key => any,
