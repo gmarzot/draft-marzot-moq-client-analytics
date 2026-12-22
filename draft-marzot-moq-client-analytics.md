@@ -185,8 +185,7 @@ Delivery ({{delivery}}):
   integration with the MSF and CMSF catalog, reverse-path delivery to and
   aggregation at relays, delivery to other collection points, and redirection
   between them. A session-level track carries reports between the two
-  endpoints of a session, and the server's guidance on the reports that it asks
-  for.
+  endpoints of a session, and each endpoint's request for the other's reports.
 
 Joining ({{joining}}):
 : Means of joining metric sets from subscribers, relays, and publishers that
@@ -243,10 +242,10 @@ Session-Level Analytics Track:
 : A session-level track ({{MOQT}}) on which one endpoint of a MoQT session sends
   the other Metric Reports about that session ({{session-track}}).
 
-Guidance:
-: A request that the server of a MoQT session gives its client on its
-  session-level analytics track, saying which Metric Reports the server asks for
-  and where ({{guidance}}).
+Report request:
+: A request that either endpoint of a MoQT session gives the other on its
+  session-level analytics track, saying which Metric Reports it asks for, how
+  often, and, from a server, where ({{report-request}}).
 
 Session UID:
 : A value that the server of a MoQT session assigns and sends to the client, in
@@ -960,8 +959,9 @@ fields:
 `sets`:
 : A list of metric sets.
 
-`guidance`:
-: OPTIONAL. Guidance from the server of a session to its client ({{guidance}}).
+`reportRequest`:
+: OPTIONAL. One endpoint's request for the other endpoint's reports, on a
+  session-level analytics track ({{report-request}}).
   It is present only in reports on the server's session-level analytics track.
 
 Because counters are cumulative, a lost report reduces the time resolution of the
@@ -1014,7 +1014,11 @@ metric set in a report that its entity has ceased to exist.
 A delta report carries only what has changed since a complete sample
 ({{complete}}), so that a reporter can report often at less cost on paths
 without compression. It is a Metric Report with a `base` field: the
-`generatedAt` of the complete sample that it updates.
+`generatedAt` of the complete sample that it updates. Delta reports are optional
+for reporters and collectors alike. A reporter sends them only when the request
+that it answers says that the collector accepts them (`deltaReports` in a catalog
+({{catalog}}) or a report request ({{report-request}})), or when its configuration
+says so for a collector that it configures.
 
 Each metric set in a delta report carries its `type`, `id`, and `timestamp`, and
 every member whose value differs from that member of the same metric set, by
@@ -1196,7 +1200,8 @@ Analytics tracks map Metric Reports onto MoQT objects as follows:
   objects in the same group ({{delta-reports}}).
 * The encoding is identified by the catalog ({{catalog}}) or by configuration
   ({{configured}}). The session-level analytics track ({{session-track}}) and
-  the tracks that guidance requests ({{guidance}}) use the JSON encoding. All
+  the tracks that a report request asks for ({{report-request}}) use the JSON
+  encoding. All
   objects on a track use the same encoding.
 
 A reporter SHOULD assign analytics tracks a publisher priority that schedules
@@ -1216,7 +1221,8 @@ upstream, an origin, or a dedicated collector. The analytics track format
 ({{analytics-tracks}}), the Metric Report ({{report}}), and joining
 ({{joining}}) are the same at every collection point. Only the endpoint
 differs, and it is selected by the catalog ({{catalog}}), by configuration
-({{configured}}), by guidance from the server of the session ({{guidance}}), or
+({{configured}}), by a report request from the server of the session
+({{report-request}}), or
 by redirection ({{redirection}}).
 
 ## Reverse-Path Delivery {#reverse-path}
@@ -1340,7 +1346,7 @@ configuration enables reporting ({{configured}}); a catalog that declares such a
 track does not by itself enable it. The configuration also determines which metric
 sets the subscriber may report.
 
-This document defines two additional track object fields:
+This document defines three additional track object fields:
 
 `metricSets`:
 : OPTIONAL. An array of one or more metric set types that the subscriber is asked to
@@ -1352,6 +1358,11 @@ This document defines two additional track object fields:
 : OPTIONAL. The requested time between reports, in integer milliseconds. The default is
   2000. A subscriber treats a value below 500 as 500. It SHOULD use the resulting
   interval, MAY use a longer one, and MUST NOT use a shorter one.
+
+`deltaReports`:
+: OPTIONAL. `true` when the collector accepts delta reports ({{delta-reports}}).
+  A subscriber sends delta reports only when this field is `true`, and otherwise
+  sends complete reports. The default is `false`.
 
 The `namespace` and `name` fields give the analytics track
 ({{analytics-namespace}}).
@@ -1404,7 +1415,7 @@ which metric sets it may report for each.
 
 ## Analytics Track Namespaces {#analytics-namespace}
 
-The catalog, configuration, or guidance ({{guidance}}) that requests an
+The catalog, configuration, or report request ({{report-request}}) that requests an
 analytics track gives its Track Namespace. When the request can apply to more
 than one reporter, the namespace MUST contain the placeholder `%reporterId%`,
 which each reporter replaces with its reporter `id`, so that each reporter
@@ -1455,13 +1466,14 @@ forwarded by relays, and needs no announced namespace. Each endpoint has its own
 track:
 
 * the server's track carries the server's view of the session
-  ({{server-reports}}) and its guidance to the client ({{guidance}}); and
+  ({{server-reports}}) and its request for the client's reports
+  ({{report-request}}); and
 * the client's track carries the client's own Metric Reports about the session
   ({{client-reports}}).
 
 The client subscribes to the server's track. The client's track reaches the
 server either way: the server subscribes to it, or the client publishes it when
-the server's guidance asks for the client's reports.
+the server's report request asks for them.
 
 {{RELAY-ANALYTICS}} describes the track from the side of a relay that is the
 server of the session.
@@ -1477,7 +1489,7 @@ track of the endpoint that sends it.
 
 Each endpoint has one such track, which carries all of its reports about the
 session. The server narrows the client's reports with the metric sets and the
-interval that its guidance asks for ({{guidance}}). A later document can define
+interval that its report request asks for ({{report-request}}). A later document can define
 further session-level tracks, for example for part of an endpoint's reports.
 
 An endpoint that does not serve the track rejects the request with
@@ -1495,8 +1507,9 @@ endpoint that serves or publishes the track:
 * MAY end the track at any time with PUBLISH_DONE.
 
 A server chooses its reporting interval, which SHOULD NOT be shorter than one
-second. A client uses the interval that the server's guidance requests, or that
-its configuration gives ({{client-reports}}).
+second, within what the client's report request asks for. A client uses the
+interval that the server's report request asks for, or that its configuration
+gives ({{client-reports}}).
 
 A reporter that is not part of the MoQT implementation, such as a media player,
 gives its reports to the implementation, which serves or publishes the track. Each endpoint
@@ -1524,7 +1537,13 @@ A client MAY pass on the metric sets that it receives on the track
 ({{passing-on}}).
 
 A client whose configuration enables reporting SHOULD subscribe to the server's
-track, so that it receives the server's guidance.
+track, so that it receives the server's report request.
+
+Without a report request from the client, the server sends the minimum: its
+`session` set, with the session UID, and its own report request. A client asks
+for more of the server's metric sets with a report request of its own on its
+track ({{report-request}}); the server honors it as its policy allows, and MAY
+send less.
 
 ### Reports from the Client {#client-reports}
 
@@ -1533,23 +1552,25 @@ The server asks for them in either of two ways, or both, as its configuration
 decides:
 
 * it subscribes to the track; or
-* it gives guidance without `connectionURI` ({{guidance}}), and the client then
-  publishes the track on the session with PUBLISH.
+* it gives a report request without `connectionURI` ({{report-request}}), and the
+  client then publishes the track on the session with PUBLISH.
 
 The client's MoQT implementation, not its application, publishes the track, as
 {{MOQT}} requires for session-level tracks. The server MAY refuse the PUBLISH. A
 server that has accepted the client's PUBLISH does not also subscribe to the
 track, and a client that serves the server's subscription to the track does not
 also publish it. The client ends a track that it published with PUBLISH_DONE
-when guidance no longer asks for its reports on the session.
+when the server's report request no longer asks for its reports on the session.
 
 Analytics are opt-in here as well. A client MUST NOT serve or publish the track
 unless its configuration enables reporting for the server of the session
-({{configured}}); a server that subscribes to the track or asks for it in
-guidance does not by itself enable it. A client that does not serve the track
-rejects the request with DOES_NOT_EXIST ({{session-track-format}}), and a
-client that does not publish it gives no answer to the guidance, so neither
-tells the server whether the client implements the track.
+({{configured}}); a server that subscribes to the track or asks for it in a
+report request does not by itself enable it. A client that does not serve the
+track rejects the request with DOES_NOT_EXIST ({{session-track-format}}), and a
+client that does not publish it gives no answer to the report request, so
+neither tells the server whether the client implements the track. A client MAY
+publish its track only to carry its own report request, in reports without
+metric sets; such reports carry no measurements.
 
 The client reports only what concerns the session on which the track is served,
 as its configuration permits: the `session`, `transport`, and `requests` sets of
@@ -1559,10 +1580,10 @@ the tracks that it sends or receives on the session; the `media-source`,
 It MUST NOT include a metric set that describes another session, or a track that
 it sends or receives only on another session.
 
-When the server's guidance ({{guidance}}) has `metricSets` or `reportInterval`,
-the client applies them as it applies the catalog fields of the same names
-({{catalog}}). Otherwise its configuration selects the metric sets and the
-interval.
+When the server's report request ({{report-request}}) has `metricSets`,
+`reportInterval`, or `deltaReports`, the client applies them as it applies the
+catalog fields of the same names ({{catalog}}). Otherwise its configuration
+selects the metric sets and the interval, and the client sends complete reports.
 
 Delivery on the client's track is reverse-path delivery ({{reverse-path}}) that
 ends at the server. The server joins the reports with its own metric sets for
@@ -1570,36 +1591,40 @@ the session without an identifier ({{joining}}), and no namespace is announced
 for each client. The operator of the server asked for the reports, and is their
 requesting party.
 
-### Guidance {#guidance}
+### Report Requests {#report-request}
 
-A server MAY give guidance in the `guidance` field of its reports on its
-session-level analytics track ({{report}}). Guidance is the request of the
-server's operator for this session. It tells the client which reports the server
-asks for, and where the server wants them. A reporter MUST NOT include
-`guidance` in other reports, and a receiver ignores it there.
+Either endpoint MAY include a `reportRequest` field in its reports on its
+session-level analytics track ({{report}}). A report request is the request of
+that endpoint's operator for the other endpoint's reports about this session:
+which metric sets, how often, and, from a server, where. A reporter MUST NOT
+include `reportRequest` in other reports, and a receiver ignores it there.
 
-The `guidance` map has the following fields, each OPTIONAL:
+A server's report request asks for the client's reports ({{client-reports}}). A
+client's report request asks for the server's reports on the server's track
+({{server-reports}}).
+
+The `reportRequest` map has the following fields, each OPTIONAL:
+
+`metricSets`, `reportInterval`, `deltaReports`:
+: As for the catalog fields of the same names ({{catalog}}), for the reports that
+  the endpoint asks for.
 
 `connectionURI`:
-: The URI of a collection point at which the server asks for the client's
-  reports.
+: Only from a server. The URI of a collection point at which the server asks for
+  the client's reports.
 
 `namespace`, `trackName`:
-: The Track Namespace, as a list of strings, and the Track Name of the analytics
-  track on which the server asks for the client's reports at that collection
-  point ({{analytics-namespace}}). Present only with `connectionURI`, and a server
-  that gives `connectionURI` MUST give both.
+: Only from a server. The Track Namespace, as a list of strings, and the Track
+  Name of the analytics track on which the server asks for the client's reports
+  at that collection point ({{analytics-namespace}}). Present only with
+  `connectionURI`, and a server that gives `connectionURI` MUST give both.
 
 `authInfo`:
-: The authorization for publishing that track, as for the field of the same name
-  in an MSF track object ({{MSF}}).
-
-`metricSets`, `reportInterval`:
-: As for the catalog fields of the same names ({{catalog}}), for the reports that
-  the server asks for.
+: Only from a server. The authorization for publishing that track, as for the
+  field of the same name in an MSF track object ({{MSF}}).
 
 ~~~ json
-"guidance": {
+"reportRequest": {
   "connectionURI": "moqt://collector.example.net:4443",
   "namespace": ["analytics", "edge7", "%reporterId%"],
   "trackName": "analytics",
@@ -1607,41 +1632,52 @@ The `guidance` map has the following fields, each OPTIONAL:
     "cat": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9..."
   },
   "metricSets": ["transport", "inbound-track", "playback"],
-  "reportInterval": 5000
+  "reportInterval": 5000,
+  "deltaReports": true
 }
 ~~~
-{: title="Guidance in a Metric Report"}
+{: title="A Server's Report Request"}
 
-Guidance without `connectionURI` asks for the client's reports on this session,
-on the client's session-level analytics track ({{client-reports}}). Guidance
-with `connectionURI`, `namespace`, and `trackName` asks for them at that
-collection point instead: the client publishes that track there, and
-establishes a MoQT session to it if needed, as for reporter-configured delivery
-({{configured}}). Either way, the server can also subscribe to the client's
-session-level analytics track.
+~~~ json
+"reportRequest": {
+  "metricSets": ["session", "transport", "subscription"],
+  "reportInterval": 2000
+}
+~~~
+{: title="A Client's Report Request"}
 
-Guidance applies only to the reports that the server asks for. It does not
+A server's report request without `connectionURI` asks for the client's reports
+on this session, on the client's session-level analytics track
+({{client-reports}}). With `connectionURI`, `namespace`, and `trackName`, it asks
+for them at that collection point instead: the client publishes that track
+there, and establishes a MoQT session to it if needed, as for
+reporter-configured delivery ({{configured}}). Either way, the server can also
+subscribe to the client's session-level analytics track.
+
+A report request applies only to the reports that it asks for. It does not
 change the analytics tracks that the client delivers for other requests, such as
-a catalog's, whether on this session or at other collection points. Each server
-guides only the session on which it serves the track.
+a catalog's, whether on this session or at other collection points, and concerns
+only the session on which it is sent.
 
-Each `guidance` map replaces the one before it. A server that gives guidance
-includes it in every report in which it includes every current metric set
-({{complete}}), and in the first report after the guidance changes. A report
-without `guidance` leaves the guidance in effect unchanged. The latest guidance
-received is in effect until the session ends. When it changes, the client moves
-the track that guidance asks for accordingly. As after a Redirect, it does not
-resend reports that it has already delivered, and `sequence` continues.
+Each `reportRequest` map replaces the one before it. An endpoint that gives a
+report request includes it in every report in which it includes every current
+metric set ({{complete}}), and in the first report after the request changes. A
+report without `reportRequest` leaves the request in effect unchanged. The latest
+report request received is in effect until the session ends. When a server's
+request changes, the client moves the track that it asks for accordingly. As
+after a Redirect, it does not resend reports that it has already delivered, and
+`sequence` continues.
 
-Guidance does not enable reporting, and does not widen the metric sets that the
-client's configuration permits. A client honors the server's requests only when
-its configuration enables reporting for the server of the session.
+A report request does not enable reporting, and does not widen the metric sets
+that the receiving endpoint's configuration or policy permits. A client honors a
+server's report request only when its configuration enables reporting for the
+server of the session.
 
 ### Requests from Several Sources {#several-requests}
 
 A client can receive requests for analytics from three sources: a catalog, on
 behalf of the service that publishes the content; the server of its session, in
-guidance or by subscribing to the client's track, on behalf of the server's
+a report request or by subscribing to the client's track, on behalf of the server's
 operator; and its own configuration. They are separate requests, each with its
 own requesting party. The client honors each one that its configuration allows,
 with the metric sets and the interval that each one asks for, and none of them
@@ -1649,7 +1685,8 @@ cancels another.
 
 The client's configuration prevails over every request. It can limit the
 collection points to which the client delivers reports. A client that a catalog
-or guidance directs to a collection point that its configuration does not permit
+or a report request directs to a collection point that its configuration does not
+permit
 does not send those reports, there or elsewhere. How a server or a service
 responds to a client that does not send the reports it asks for is outside the
 scope of this document.
@@ -1710,7 +1747,7 @@ to the peer receives both views of the session. A reporter that does so:
   `sessionId` and `trackId`, so that they are unique and consistent among its own; and
 * leaves its other members, including `timestamp` and `sessionUid`, unchanged.
 
-It does not pass on the peer's `guidance`, which can carry authorization.
+It does not pass on the peer's `reportRequest`, which can carry authorization.
 
 The result is a claim of the reporter that sends it. A collector that also receives
 the peer's own reports SHOULD prefer them.
@@ -1883,11 +1920,12 @@ that it did not receive from an authenticated, authorized source, since otherwis
 an attacker could direct subscribers to connect to arbitrary hosts. Tokens in the
 catalog SHOULD be scoped to the analytics track and have a short lifetime.
 
-A `connectionURI` in guidance ({{guidance}}) also directs a client to another
-endpoint. A client MUST NOT follow a `connectionURI` from guidance that it did
-not receive from the server of an authenticated MoQT session. Tokens in guidance
-SHOULD be scoped to the analytics track and have a short lifetime. Guidance lets
-a server ask for reports at another collection point, as a catalog can. It gives
+A `connectionURI` in a report request ({{report-request}}) also directs a client
+to another endpoint. A client MUST NOT follow a `connectionURI` from a report
+request that it did not receive from the server of an authenticated MoQT session.
+Tokens in a report request SHOULD be scoped to the analytics track and have a
+short lifetime. A report request lets a server ask for reports at another
+collection point, as a catalog can. It gives
 the server no control over analytics tracks that the client delivers for other
 requests, and does not enable reporting.
 
@@ -2059,7 +2097,7 @@ metric-report = {
   ? sequence: uint,
   ? base: timestamp,               ; delta reports only
   sets: [* metric-set],
-  ? guidance: guidance,
+  ? reportRequest: report-request,
   * ext-key => any,
 }
 
@@ -2091,13 +2129,14 @@ reporter-location = {
   ? region: tstr .regexp "[A-Z]{2}-[A-Z0-9]{1,3}",
 }
 
-; Only on the server's session-level analytics track
-guidance = {
-  ? connectionURI: tstr,
+; Only on a session-level analytics track
+report-request = {
+  ? connectionURI: tstr,           ; from a server only
   track-ref,                       ; with connectionURI only
   ? authInfo: { * tstr => any },   ; as in an MSF track object
   ? metricSets: [+ tstr],
   ? reportInterval: uint,          ; milliseconds
+  ? deltaReports: bool,
   * ext-key => any,
 }
 
@@ -2354,6 +2393,7 @@ The following group adds the fields of {{catalog}} to an MSF track object:
 analytics-track-fields = (
   ? metricSets: [+ tstr],
   ? reportInterval: uint,   ; milliseconds
+  ? deltaReports: bool,
 )
 ~~~
 {: title="Catalog Fields CDDL"}
@@ -2390,7 +2430,7 @@ The following questions are open for discussion:
 9. Should an aggregator also report a distribution for gauges that it samples
    repeatedly, such as `bufferLevel` or `availableBitrate`, or is a merged
    gauge sufficient for a collector that also receives the unaggregated sets?
-10. Should guidance carry further information about the hop, such as the name or
+10. Should a report request carry further information about the hop, such as the name or
     region of the edge relay, or a sampling rate? The session UID already lets
     the operator find its own records of the session, and a server samples by
     asking for reports on some sessions only.
