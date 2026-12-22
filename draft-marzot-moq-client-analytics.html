@@ -1255,13 +1255,16 @@ the server tells the client where to deliver its reports.<a href="#section-abstr
                 <p id="section-toc.1-1.5.2.2.1"><a href="#section-5.2" class="auto internal xref">5.2</a>.  <a href="#name-complete-reports" class="internal xref">Complete Reports</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.3">
-                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-client-and-location" class="internal xref">Client and Location</a></p>
+                <p id="section-toc.1-1.5.2.3.1"><a href="#section-5.3" class="auto internal xref">5.3</a>.  <a href="#name-delta-reports" class="internal xref">Delta Reports</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.4">
-                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-data-model-and-encodings" class="internal xref">Data Model and Encodings</a></p>
+                <p id="section-toc.1-1.5.2.4.1"><a href="#section-5.4" class="auto internal xref">5.4</a>.  <a href="#name-client-and-location" class="internal xref">Client and Location</a></p>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.5">
-                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-example" class="internal xref">Example</a></p>
+                <p id="section-toc.1-1.5.2.5.1"><a href="#section-5.5" class="auto internal xref">5.5</a>.  <a href="#name-data-model-and-encodings" class="internal xref">Data Model and Encodings</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.5.2.6">
+                <p id="section-toc.1-1.5.2.6.1"><a href="#section-5.6" class="auto internal xref">5.6</a>.  <a href="#name-example" class="internal xref">Example</a></p>
 </li>
             </ul>
 </li>
@@ -1425,7 +1428,7 @@ that a reporter includes only what it can measure.<a href="#section-1.1-2.2.1" c
             <p id="section-1.1-2.4.1">A container that carries a batch of metric sets from one reporter. Its data
 model is specified in CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> independently of any encoding, and this
 document defines a JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding of it; other encodings can be added
-(<a href="#encodings" class="auto internal xref">Section 5.4</a>).<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
+(<a href="#encodings" class="auto internal xref">Section 5.5</a>).<a href="#section-1.1-2.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-1.1-2.5">Delivery (<a href="#delivery" class="auto internal xref">Section 6</a>):</dt>
@@ -2811,7 +2814,7 @@ map <span class="bcp14">MAY</span> also contain a <code>userId</code>, an opaque
 application supplies, for example from the accounts of its service. How a <code>userId</code>
 is assigned and how long it persists are outside the scope of this document. The map
 <span class="bcp14">MAY</span> also contain a <code>displayName</code> for display (<a href="#reporter-id" class="auto internal xref">Section 5.1</a>), and the <code>client</code> and
-<code>location</code> maps described in <a href="#client" class="auto internal xref">Section 5.3</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
+<code>location</code> maps described in <a href="#client" class="auto internal xref">Section 5.4</a>.<a href="#section-5-2.4.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.5">
@@ -2831,16 +2834,23 @@ reporter moves the analytics track to another collection point
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.9">
-<code>sets</code>:</dt>
+<code>base</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.10">
-          <p id="section-5-2.10.1">A list of metric sets.<a href="#section-5-2.10.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.10.1"><span class="bcp14">OPTIONAL</span>. Present only in a delta report (<a href="#delta-reports" class="auto internal xref">Section 5.3</a>): the <code>generatedAt</code>
+of the complete sample that the report updates.<a href="#section-5-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.11">
-<code>guidance</code>:</dt>
+<code>sets</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-5-2.12">
-          <p id="section-5-2.12.1"><span class="bcp14">OPTIONAL</span>. Guidance from the server of a session to its client (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>).
-It is present only in reports on the server's session-level analytics track.<a href="#section-5-2.12.1" class="pilcrow">¶</a></p>
+          <p id="section-5-2.12.1">A list of metric sets.<a href="#section-5-2.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-5-2.13">
+<code>guidance</code>:</dt>
+        <dd style="margin-left: 1.5em" id="section-5-2.14">
+          <p id="section-5-2.14.1"><span class="bcp14">OPTIONAL</span>. Guidance from the server of a session to its client (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>).
+It is present only in reports on the server's session-level analytics track.<a href="#section-5-2.14.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -2882,102 +2892,133 @@ look the same.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
 sets that seldom change, such as <code>session</code>. A reporter <span class="bcp14">MUST</span> therefore include
 every current metric set in the first group of the track, and after that in at
 least one group every 30 seconds, or in every group when its reporting interval is
-longer. In other groups, a reporter <span class="bcp14">MAY</span> omit a metric set in which no member other
-than <code>timestamp</code> has changed since it was last reported.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+longer. The reports generated at one time that together carry every current
+metric set are a complete sample. In other groups, a reporter <span class="bcp14">MAY</span> omit a metric
+set in which no member other than <code>timestamp</code> has changed since it was last
+reported, or send delta reports (<a href="#delta-reports" class="auto internal xref">Section 5.3</a>).<a href="#section-5.2-1" class="pilcrow">¶</a></p>
 <p id="section-5.2-2">When the entity that a metric set describes ceases to exist, the reporter <span class="bcp14">SHOULD</span>
 report the set once more with its final values and <code>ended</code> set to <code>true</code>. It <span class="bcp14">MUST NOT</span> report the set after that. A collector <span class="bcp14">MUST NOT</span> conclude from the absence of a
 metric set in a report that its entity has ceased to exist.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="client">
+<div id="delta-reports">
 <section id="section-5.3">
-        <h3 id="name-client-and-location">
-<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-client-and-location" class="section-name selfRef">Client and Location</a>
+        <h3 id="name-delta-reports">
+<a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-delta-reports" class="section-name selfRef">Delta Reports</a>
         </h3>
-<p id="section-5.3-1">The <code>client</code> map describes the software and device of the reporter. Each of its
-fields is <span class="bcp14">OPTIONAL</span>, and a reporter <span class="bcp14">MUST</span> omit a field that it cannot determine:<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-1">A delta report carries only what has changed since a complete sample
+(<a href="#complete" class="auto internal xref">Section 5.2</a>), so that a reporter can report often at less cost on paths
+without compression. It is a Metric Report with a <code>base</code> field: the
+<code>generatedAt</code> of the complete sample that it updates.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+<p id="section-5.3-2">Each metric set in a delta report carries its <code>type</code>, <code>id</code>, and <code>timestamp</code>, and
+every member whose value differs from that member of the same metric set, by
+<code>id</code>, in the complete sample. A receiver takes every other member from the
+complete sample. A metric set that the complete sample does not contain appears
+in full, and a metric set absent from a delta report is unchanged since the
+complete sample. A metric set whose entity has ended appears with <code>ended</code> set to
+<code>true</code>.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
+<p id="section-5.3-3">A delta report is relative to its complete sample, not to an earlier delta
+report, so a receiver that misses one delta report loses only that report. A
+receiver applies a delta report only when it holds the complete sample that
+<code>base</code> names, and otherwise ignores it until the next complete sample.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
+<p id="section-5.3-4">On an analytics track, the delta reports that update a complete sample are later
+objects of the group that starts with it (<a href="#analytics-tracks" class="auto internal xref">Section 6.1</a>). A reporter
+starts a new group with a complete sample at least as often as <a href="#complete" class="auto internal xref">Section 5.2</a>
+requires, and when a delta report would be about as large as a complete sample. A
+subscriber that joins in the middle of a group obtains the group's complete
+sample with a joining FETCH (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>), or waits for the next group. A collector
+that does not support delta reports reads only the complete sample of each group.<a href="#section-5.3-4" class="pilcrow">¶</a></p>
+</section>
+</div>
+<div id="client">
+<section id="section-5.4">
+        <h3 id="name-client-and-location">
+<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-client-and-location" class="section-name selfRef">Client and Location</a>
+        </h3>
+<p id="section-5.4-1">The <code>client</code> map describes the software and device of the reporter. Each of its
+fields is <span class="bcp14">OPTIONAL</span>, and a reporter <span class="bcp14">MUST</span> omit a field that it cannot determine:<a href="#section-5.4-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5.3-2.1">
-            <p id="section-5.3-2.1.1"><code>appName</code> and <code>appVersion</code>: the application, such as a media player;<a href="#section-5.3-2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.4-2.1">
+            <p id="section-5.4-2.1.1"><code>appName</code> and <code>appVersion</code>: the application, such as a media player;<a href="#section-5.4-2.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.3-2.2">
-            <p id="section-5.3-2.2.1"><code>browserName</code>, <code>browserVendor</code>, and <code>browserVersion</code>: the web browser that the
-application runs in, if any;<a href="#section-5.3-2.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.4-2.2">
+            <p id="section-5.4-2.2.1"><code>browserName</code>, <code>browserVendor</code>, and <code>browserVersion</code>: the web browser that the
+application runs in, if any;<a href="#section-5.4-2.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.3-2.3">
-            <p id="section-5.3-2.3.1"><code>osName</code> and <code>osVersion</code>: the operating system; and<a href="#section-5.3-2.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.4-2.3">
+            <p id="section-5.4-2.3.1"><code>osName</code> and <code>osVersion</code>: the operating system; and<a href="#section-5.4-2.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.3-2.4">
-            <p id="section-5.3-2.4.1"><code>deviceType</code>: one of <code>desktop</code>, <code>phone</code>, <code>tablet</code>, <code>tv</code>, or <code>other</code>. A laptop
-is a <code>desktop</code>, and a set-top box is a <code>tv</code>.<a href="#section-5.3-2.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.4-2.4">
+            <p id="section-5.4-2.4.1"><code>deviceType</code>: one of <code>desktop</code>, <code>phone</code>, <code>tablet</code>, <code>tv</code>, or <code>other</code>. A laptop
+is a <code>desktop</code>, and a set-top box is a <code>tv</code>.<a href="#section-5.4-2.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-5.3-3">The <code>location</code> map gives the approximate location of the reporter, as supplied
+<p id="section-5.4-3">The <code>location</code> map gives the approximate location of the reporter, as supplied
 by its application. It contains a <code>country</code>, which is an ISO 3166-1 alpha-2 code
 such as <code>US</code>, and OPTIONALLY a <code>region</code>, which is an ISO 3166-2 subdivision code
 such as <code>US-AZ</code> <span>[<a href="#ISO3166" class="cite xref">ISO3166</a>]</span>. It does not carry a more precise location. How the
-application determines the location is outside the scope of this document.<a href="#section-5.3-3" class="pilcrow">¶</a></p>
+application determines the location is outside the scope of this document.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="encodings">
-<section id="section-5.4">
+<section id="section-5.5">
         <h3 id="name-data-model-and-encodings">
-<a href="#section-5.4" class="section-number selfRef">5.4. </a><a href="#name-data-model-and-encodings" class="section-name selfRef">Data Model and Encodings</a>
+<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-data-model-and-encodings" class="section-name selfRef">Data Model and Encodings</a>
         </h3>
-<p id="section-5.4-1">The metric sets in <a href="#sets" class="auto internal xref">Section 4</a> and the Metric Report defined in this section form a
+<p id="section-5.5-1">The metric sets in <a href="#sets" class="auto internal xref">Section 4</a> and the Metric Report defined in this section form a
 data model that is independent of encoding. The CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> in <a href="#cddl" class="auto internal xref">Appendix A</a>
 specifies that data model. Metric set types, member names, value types, and
-units belong to the data model and are the same in every encoding.<a href="#section-5.4-1" class="pilcrow">¶</a></p>
-<p id="section-5.4-2">This document defines one encoding of the data model:<a href="#section-5.4-2" class="pilcrow">¶</a></p>
-<span class="break"></span><dl class="dlParallel" id="section-5.4-3">
-          <dt id="section-5.4-3.1">JSON:</dt>
-          <dd style="margin-left: 1.5em" id="section-5.4-3.2">
-            <p id="section-5.4-3.2.1">The JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding, identified by the media type
+units belong to the data model and are the same in every encoding.<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+<p id="section-5.5-2">This document defines one encoding of the data model:<a href="#section-5.5-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-5.5-3">
+          <dt id="section-5.5-3.1">JSON:</dt>
+          <dd style="margin-left: 1.5em" id="section-5.5-3.2">
+            <p id="section-5.5-3.2.1">The JSON <span>[<a href="#JSON" class="cite xref">JSON</a>]</span> encoding, identified by the media type
 <code>application/moq-analytics+json</code>. It uses the field and member names of the
 data model as map keys and matches the encoding of the MSF catalog. Integers <span class="bcp14">MUST</span> be
-within the range that I-JSON <span>[<a href="#RFC7493" class="cite xref">RFC7493</a>]</span> represents exactly.<a href="#section-5.4-3.2.1" class="pilcrow">¶</a></p>
+within the range that I-JSON <span>[<a href="#RFC7493" class="cite xref">RFC7493</a>]</span> represents exactly.<a href="#section-5.5-3.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-5.4-4">Reporters and collectors <span class="bcp14">MUST</span> implement the JSON encoding. An additional encoding
+<p id="section-5.5-4">Reporters and collectors <span class="bcp14">MUST</span> implement the JSON encoding. An additional encoding
 is used only when a catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or local configuration (<a href="#configured" class="auto internal xref">Section 6.7</a>)
-selects it.<a href="#section-5.4-4" class="pilcrow">¶</a></p>
-<p id="section-5.4-5">An additional encoding:<a href="#section-5.4-5" class="pilcrow">¶</a></p>
+selects it.<a href="#section-5.5-4" class="pilcrow">¶</a></p>
+<p id="section-5.5-5">An additional encoding:<a href="#section-5.5-5" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-5.4-6.1">
-            <p id="section-5.4-6.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.4-6.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-5.5-6.1">
+            <p id="section-5.5-6.1.1"><span class="bcp14">MUST</span> be identified by its own media type;<a href="#section-5.5-6.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.4-6.2">
-            <p id="section-5.4-6.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
+          <li class="normal" id="section-5.5-6.2">
+            <p id="section-5.5-6.2.1"><span class="bcp14">MUST</span> be able to represent every Metric Report that conforms to the CDDL in
 <a href="#cddl" class="auto internal xref">Appendix A</a>, such that converting a report to the encoding and then to JSON
-yields the same metric sets, members, and values;<a href="#section-5.4-6.2.1" class="pilcrow">¶</a></p>
+yields the same metric sets, members, and values;<a href="#section-5.5-6.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.4-6.3">
-            <p id="section-5.4-6.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
+          <li class="normal" id="section-5.5-6.3">
+            <p id="section-5.5-6.3.1"><span class="bcp14">MUST</span> carry extension members and extension metric set types (<a href="#extensions" class="auto internal xref">Section 4.12</a>)
 in a form that a receiver can skip, and that a collector can convert to JSON
-without knowing the definition of the extension; and<a href="#section-5.4-6.3.1" class="pilcrow">¶</a></p>
+without knowing the definition of the extension; and<a href="#section-5.5-6.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-5.4-6.4">
-            <p id="section-5.4-6.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
-registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.4-6.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-5.5-6.4">
+            <p id="section-5.5-6.4.1"><span class="bcp14">MAY</span> identify metric set types and members by the numeric identifiers of the
+registry described in <a href="#iana" class="auto internal xref">Section 12</a> rather than by name.<a href="#section-5.5-6.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-5.4-7">The data model is limited to values that JSON and a binary encoding can both
+<p id="section-5.5-7">The data model is limited to values that JSON and a binary encoding can both
 represent: maps with text keys, arrays, text strings, numbers, booleans, and
 null. An encoder for an additional encoding <span class="bcp14">MUST NOT</span> emit byte strings, tags,
 simple values other than false, true, and null, or non-finite floating-point
-values, so that a report converts between encodings without loss.<a href="#section-5.4-7" class="pilcrow">¶</a></p>
+values, so that a report converts between encodings without loss.<a href="#section-5.5-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="example">
-<section id="section-5.5">
+<section id="section-5.6">
         <h3 id="name-example">
-<a href="#section-5.5" class="section-number selfRef">5.5. </a><a href="#name-example" class="section-name selfRef">Example</a>
+<a href="#section-5.6" class="section-number selfRef">5.6. </a><a href="#name-example" class="section-name selfRef">Example</a>
         </h3>
-<p id="section-5.5-1">The following JSON Metric Report contains five metric sets from an endpoint
-that receives and plays one track:<a href="#section-5.5-1" class="pilcrow">¶</a></p>
+<p id="section-5.6-1">The following JSON Metric Report contains five metric sets from an endpoint
+that receives and plays one track:<a href="#section-5.6-1" class="pilcrow">¶</a></p>
 <span id="name-example-metric-report"></span><figure id="figure-1">
-          <div class="breakable lang-json sourcecode" id="section-5.5-2.1">
+          <div class="breakable lang-json sourcecode" id="section-5.6-2.1">
 <pre>
 {
   "version": "draft-00",
@@ -3077,21 +3118,25 @@ forwarding, caching, and FETCH all follow <span>[<a href="#MOQT" class="cite xre
 <p id="section-6.1-2">Analytics tracks map Metric Reports onto MoQT objects as follows:<a href="#section-6.1-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-6.1-3.1">
-            <p id="section-6.1-3.1.1">Each group carries the reports generated at one time. The Group ID <span class="bcp14">SHOULD</span> be
-the <code>generatedAt</code> value of the reports in the group, consistent with the MSF
-metrics track. Group IDs <span class="bcp14">MUST</span> increase.<a href="#section-6.1-3.1.1" class="pilcrow">¶</a></p>
+            <p id="section-6.1-3.1.1">Each group starts with the reports generated at one time. The Group ID <span class="bcp14">SHOULD</span>
+be their <code>generatedAt</code> value, consistent with the MSF metrics track. Group IDs
+<span class="bcp14">MUST</span> increase.<a href="#section-6.1-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.1-3.2">
-            <p id="section-6.1-3.2.1">Each object carries exactly one complete Metric Report. A reporter <span class="bcp14">MAY</span> split
-the metric sets generated at one time across several objects in the same
-group, for example to limit object size. Each such object <span class="bcp14">MUST</span> be a complete
-Metric Report that can be decoded independently.<a href="#section-6.1-3.2.1" class="pilcrow">¶</a></p>
+            <p id="section-6.1-3.2.1">Each object carries exactly one Metric Report that can be decoded
+independently. A reporter <span class="bcp14">MAY</span> split the metric sets generated at one time
+across several objects in the same group, for example to limit object size.<a href="#section-6.1-3.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.1-3.3">
-            <p id="section-6.1-3.3.1">The encoding is identified by the catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or by configuration
+            <p id="section-6.1-3.3.1">A reporter either starts a new group for each generation time, or follows a
+complete sample (<a href="#complete" class="auto internal xref">Section 5.2</a>) with delta reports that update it, as later
+objects in the same group (<a href="#delta-reports" class="auto internal xref">Section 5.3</a>).<a href="#section-6.1-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-3.4">
+            <p id="section-6.1-3.4.1">The encoding is identified by the catalog (<a href="#catalog" class="auto internal xref">Section 6.6</a>) or by configuration
 (<a href="#configured" class="auto internal xref">Section 6.7</a>). The session-level analytics track (<a href="#session-track" class="auto internal xref">Section 6.10</a>) and
 the tracks that guidance requests (<a href="#guidance" class="auto internal xref">Section 6.10.4</a>) use the JSON encoding. All
-objects on a track use the same encoding.<a href="#section-6.1-3.3.1" class="pilcrow">¶</a></p>
+objects on a track use the same encoding.<a href="#section-6.1-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-6.1-4">A reporter <span class="bcp14">SHOULD</span> assign analytics tracks a publisher priority that schedules
@@ -3265,7 +3310,7 @@ analytics track in its <code>publishTracks</code> array. The track object:<a hre
             <p id="section-6.6-2.2.1"><span class="bcp14">MUST</span> have a <code>role</code> value of <code>metrics</code>;<a href="#section-6.6-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.6-2.3">
-            <p id="section-6.6-2.3.1"><span class="bcp14">MUST</span> have a <code>mimeType</code> value identifying the encoding (<a href="#encodings" class="auto internal xref">Section 5.4</a>); and<a href="#section-6.6-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-6.6-2.3.1"><span class="bcp14">MUST</span> have a <code>mimeType</code> value identifying the encoding (<a href="#encodings" class="auto internal xref">Section 5.5</a>); and<a href="#section-6.6-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-6.6-2.4">
             <p id="section-6.6-2.4.1"><span class="bcp14">MAY</span> include the <code>connectionURI</code> and <code>authInfo</code> fields defined by <span>[<a href="#MSF" class="cite xref">MSF</a>]</span>, to
@@ -3469,7 +3514,7 @@ further session-level tracks, for example for part of an endpoint's reports.<a h
 DOES_NOT_EXIST, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for an unrecognized session-level track.
 The request therefore also tests for support, and the requesting endpoint <span class="bcp14">MUST</span>
 continue the session when it is rejected.<a href="#section-6.10.1-3" class="pilcrow">¶</a></p>
-<p id="section-6.10.1-4">The track carries Metric Reports in the JSON encoding (<a href="#encodings" class="auto internal xref">Section 5.4</a>), mapped to
+<p id="section-6.10.1-4">The track carries Metric Reports in the JSON encoding (<a href="#encodings" class="auto internal xref">Section 5.5</a>), mapped to
 Groups and Objects as for other analytics tracks (<a href="#analytics-tracks" class="auto internal xref">Section 6.1</a>). The
 endpoint that serves or publishes the track:<a href="#section-6.10.1-4" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -4132,7 +4177,7 @@ track, or a collector that the reporter's configuration names (<a href="#cardina
 <p id="section-11-4">A <code>userId</code> (<a href="#report" class="auto internal xref">Section 5</a>) links a user's reports across sessions. A reporter <span class="bcp14">MUST NOT</span> include one unless its application or configuration supplies it, and
 collectors <span class="bcp14">SHOULD</span> treat it as personal data. The same applies to a <code>displayName</code>
 (<a href="#reporter-id" class="auto internal xref">Section 5.1</a>), which can name a person.<a href="#section-11-4" class="pilcrow">¶</a></p>
-<p id="section-11-5">The <code>client</code> and <code>location</code> maps (<a href="#client" class="auto internal xref">Section 5.3</a>) can help to identify a user,
+<p id="section-11-5">The <code>client</code> and <code>location</code> maps (<a href="#client" class="auto internal xref">Section 5.4</a>) can help to identify a user,
 particularly in combination. A reporter <span class="bcp14">SHOULD</span> include only the fields that the
 collector needs, and <span class="bcp14">MUST NOT</span> include a <code>location</code> unless its application or
 configuration supplies it.<a href="#section-11-5" class="pilcrow">¶</a></p>
@@ -4224,7 +4269,7 @@ Names" registry established by <span>[<a href="#MOQT" class="cite xref">MOQT</a>
         <dd class="break"></dd>
 <dt id="section-12-6.13">Interoperability considerations:</dt>
         <dd style="margin-left: 1.5em" id="section-12-6.14">
-          <p id="section-12-6.14.1">See <a href="#encodings" class="auto internal xref">Section 5.4</a> of this document.<a href="#section-12-6.14.1" class="pilcrow">¶</a></p>
+          <p id="section-12-6.14.1">See <a href="#encodings" class="auto internal xref">Section 5.5</a> of this document.<a href="#section-12-6.14.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-12-6.15">Published specification:</dt>
@@ -4282,7 +4327,7 @@ registry for packaging values; and<a href="#section-12-8.1.1" class="pilcrow">¶
         <li class="normal" id="section-12-8.2">
           <p id="section-12-8.2.1">a registry of metric set types and members, recording for each its name, a
 numeric identifier, its value type and unit, and its defining specification.
-Encodings that identify members by number (<a href="#encodings" class="auto internal xref">Section 5.4</a>) use these
+Encodings that identify members by number (<a href="#encodings" class="auto internal xref">Section 5.5</a>) use these
 identifiers.<a href="#section-12-8.2.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
@@ -4441,7 +4486,7 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
       </h2>
 <p id="appendix-A-1">The following CDDL <span>[<a href="#CDDL" class="cite xref">CDDL</a>]</span> specifies the Metric Report data model. It applies
 directly to the JSON encoding; other encodings represent it as described in
-<a href="#encodings" class="auto internal xref">Section 5.4</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<a href="#encodings" class="auto internal xref">Section 5.5</a>.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 <span id="name-metric-report-cddl"></span><figure id="figure-4">
         <div class="breakable lang-cddl sourcecode" id="appendix-A-2.1">
 <pre>
@@ -4450,6 +4495,7 @@ metric-report = {
   reporter: reporter,
   generatedAt: timestamp,
   ? sequence: uint,
+  ? base: timestamp,               ; delta reports only
   sets: [* metric-set],
   ? guidance: guidance,
   * ext-key =&gt; any,

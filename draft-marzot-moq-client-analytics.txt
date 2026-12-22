@@ -105,9 +105,10 @@ Table of Contents
    5.  Metric Reports
      5.1.  Reporter Identifier
      5.2.  Complete Reports
-     5.3.  Client and Location
-     5.4.  Data Model and Encodings
-     5.5.  Example
+     5.3.  Delta Reports
+     5.4.  Client and Location
+     5.5.  Data Model and Encodings
+     5.6.  Example
    6.  Delivery over MoQT
      6.1.  Analytics Tracks
      6.2.  Collection Points
@@ -182,7 +183,7 @@ Table of Contents
       metric sets from one reporter.  Its data model is specified in
       CDDL [CDDL] independently of any encoding, and this document
       defines a JSON [JSON] encoding of it; other encodings can be added
-      (Section 5.4).
+      (Section 5.5).
 
    Delivery (Section 6):  A mapping of Metric Reports onto the objects
       of a MoQT analytics track, integration with the MSF and CMSF
@@ -898,7 +899,7 @@ Table of Contents
       service.  How a userId is assigned and how long it persists are
       outside the scope of this document.  The map MAY also contain a
       displayName for display (Section 5.1), and the client and location
-      maps described in Section 5.3.
+      maps described in Section 5.4.
 
    generatedAt:  The time the report was generated, in milliseconds
       since the Unix epoch.
@@ -909,6 +910,9 @@ Table of Contents
       collector can detect missing reports.  It continues when the
       reporter moves the analytics track to another collection point
       (Section 6.5).
+
+   base:  OPTIONAL.  Present only in a delta report (Section 5.3): the
+      generatedAt of the complete sample that the report updates.
 
    sets:  A list of metric sets.
 
@@ -954,9 +958,11 @@ Table of Contents
    needs metric sets that seldom change, such as session.  A reporter
    MUST therefore include every current metric set in the first group of
    the track, and after that in at least one group every 30 seconds, or
-   in every group when its reporting interval is longer.  In other
-   groups, a reporter MAY omit a metric set in which no member other
-   than timestamp has changed since it was last reported.
+   in every group when its reporting interval is longer.  The reports
+   generated at one time that together carry every current metric set
+   are a complete sample.  In other groups, a reporter MAY omit a metric
+   set in which no member other than timestamp has changed since it was
+   last reported, or send delta reports (Section 5.3).
 
    When the entity that a metric set describes ceases to exist, the
    reporter SHOULD report the set once more with its final values and
@@ -964,7 +970,38 @@ Table of Contents
    collector MUST NOT conclude from the absence of a metric set in a
    report that its entity has ceased to exist.
 
-5.3.  Client and Location
+5.3.  Delta Reports
+
+   A delta report carries only what has changed since a complete sample
+   (Section 5.2), so that a reporter can report often at less cost on
+   paths without compression.  It is a Metric Report with a base field:
+   the generatedAt of the complete sample that it updates.
+
+   Each metric set in a delta report carries its type, id, and
+   timestamp, and every member whose value differs from that member of
+   the same metric set, by id, in the complete sample.  A receiver takes
+   every other member from the complete sample.  A metric set that the
+   complete sample does not contain appears in full, and a metric set
+   absent from a delta report is unchanged since the complete sample.  A
+   metric set whose entity has ended appears with ended set to true.
+
+   A delta report is relative to its complete sample, not to an earlier
+   delta report, so a receiver that misses one delta report loses only
+   that report.  A receiver applies a delta report only when it holds
+   the complete sample that base names, and otherwise ignores it until
+   the next complete sample.
+
+   On an analytics track, the delta reports that update a complete
+   sample are later objects of the group that starts with it
+   (Section 6.1).  A reporter starts a new group with a complete sample
+   at least as often as Section 5.2 requires, and when a delta report
+   would be about as large as a complete sample.  A subscriber that
+   joins in the middle of a group obtains the group's complete sample
+   with a joining FETCH ([MOQT]), or waits for the next group.  A
+   collector that does not support delta reports reads only the complete
+   sample of each group.
+
+5.4.  Client and Location
 
    The client map describes the software and device of the reporter.
    Each of its fields is OPTIONAL, and a reporter MUST omit a field that
@@ -987,7 +1024,7 @@ Table of Contents
    carry a more precise location.  How the application determines the
    location is outside the scope of this document.
 
-5.4.  Data Model and Encodings
+5.5.  Data Model and Encodings
 
    The metric sets in Section 4 and the Metric Report defined in this
    section form a data model that is independent of encoding.  The CDDL
@@ -1031,7 +1068,7 @@ Table of Contents
    true, and null, or non-finite floating-point values, so that a report
    converts between encodings without loss.
 
-5.5.  Example
+5.6.  Example
 
    The following JSON Metric Report contains five metric sets from an
    endpoint that receives and plays one track:
@@ -1122,15 +1159,18 @@ Table of Contents
 
    Analytics tracks map Metric Reports onto MoQT objects as follows:
 
-   *  Each group carries the reports generated at one time.  The Group
-      ID SHOULD be the generatedAt value of the reports in the group,
-      consistent with the MSF metrics track.  Group IDs MUST increase.
+   *  Each group starts with the reports generated at one time.  The
+      Group ID SHOULD be their generatedAt value, consistent with the
+      MSF metrics track.  Group IDs MUST increase.
 
-   *  Each object carries exactly one complete Metric Report.  A
-      reporter MAY split the metric sets generated at one time across
-      several objects in the same group, for example to limit object
-      size.  Each such object MUST be a complete Metric Report that can
-      be decoded independently.
+   *  Each object carries exactly one Metric Report that can be decoded
+      independently.  A reporter MAY split the metric sets generated at
+      one time across several objects in the same group, for example to
+      limit object size.
+
+   *  A reporter either starts a new group for each generation time, or
+      follows a complete sample (Section 5.2) with delta reports that
+      update it, as later objects in the same group (Section 5.3).
 
    *  The encoding is identified by the catalog (Section 6.6) or by
       configuration (Section 6.7).  The session-level analytics track
@@ -1285,7 +1325,7 @@ Table of Contents
 
    *  MUST have a role value of metrics;
 
-   *  MUST have a mimeType value identifying the encoding (Section 5.4);
+   *  MUST have a mimeType value identifying the encoding (Section 5.5);
       and
 
    *  MAY include the connectionURI and authInfo fields defined by
@@ -1463,7 +1503,7 @@ Table of Contents
    track.  The request therefore also tests for support, and the
    requesting endpoint MUST continue the session when it is rejected.
 
-   The track carries Metric Reports in the JSON encoding (Section 5.4),
+   The track carries Metric Reports in the JSON encoding (Section 5.5),
    mapped to Groups and Objects as for other analytics tracks
    (Section 6.1).  The endpoint that serves or publishes the track:
 
@@ -1966,7 +2006,7 @@ Table of Contents
    supplies it, and collectors SHOULD treat it as personal data.  The
    same applies to a displayName (Section 5.1), which can name a person.
 
-   The client and location maps (Section 5.3) can help to identify a
+   The client and location maps (Section 5.4) can help to identify a
    user, particularly in combination.  A reporter SHOULD include only
    the fields that the collector needs, and MUST NOT include a location
    unless its application or configuration supplies it.
@@ -2032,7 +2072,7 @@ Table of Contents
    Security considerations:  See Section 10 and Section 11 of this
       document.
 
-   Interoperability considerations:  See Section 5.4 of this document.
+   Interoperability considerations:  See Section 5.5 of this document.
 
    Published specification:  This document
 
@@ -2063,7 +2103,7 @@ Table of Contents
    *  a registry of metric set types and members, recording for each its
       name, a numeric identifier, its value type and unit, and its
       defining specification.  Encodings that identify members by number
-      (Section 5.4) use these identifiers.
+      (Section 5.5) use these identifiers.
 
 Use of Generative AI
 
@@ -2221,13 +2261,14 @@ Appendix A.  CDDL
 
    The following CDDL [CDDL] specifies the Metric Report data model.  It
    applies directly to the JSON encoding; other encodings represent it
-   as described in Section 5.4.
+   as described in Section 5.5.
 
    metric-report = {
      version: tstr,
      reporter: reporter,
      generatedAt: timestamp,
      ? sequence: uint,
+     ? base: timestamp,               ; delta reports only
      sets: [* metric-set],
      ? guidance: guidance,
      * ext-key => any,
