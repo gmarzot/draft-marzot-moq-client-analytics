@@ -543,6 +543,11 @@ WebTransport API.
 `bytesInFlight`:
 : Gauge, bytes. Bytes sent but not yet acknowledged or declared lost.
 
+`maxDatagramSize`:
+: Gauge, bytes. The max_datagram_size value of {{RFC9002, Appendix B.1}}: the
+  largest UDP payload that the reporter currently sends, excluding UDP and IP
+  headers.
+
 `availableBitrate`:
 : Gauge, bits per second. The sending rate the congestion controller estimates
   is available.
@@ -1862,7 +1867,7 @@ whole set, as
 | `datagrams.lostOutgoing` | `datagramsLost` |
 {: title="WebTransport Connection Statistics"}
 
-Two statistics differ from members with the same name:
+Three values of the API differ from members with the same name:
 
 * `bytesSent` excludes framing and retransmissions, and corresponds to the member
   only together with `bytesSentOverhead`. A reporter that has only one of the two
@@ -1870,13 +1875,17 @@ Two statistics differ from members with the same name:
 * `packetsLost` decreases when a packet that was declared lost arrives. A reporter
   MUST NOT report it as the member `packetsLost`, which is a counter, unless it
   accumulates the increases.
+* `datagrams.maxDatagramSize`, an attribute and not a statistic, is the largest
+  payload that an application can send in one datagram, which is smaller than
+  the member `maxDatagramSize` by the QUIC and WebTransport framing. A reporter
+  MUST NOT report it as the member.
 
 The API has no equivalent of `latestRtt`, `congestionWindow`, `bytesInFlight`,
-`totalCongestionBlockedTime`, `totalFlowBlockedTime`, `streamsOpened`,
-`activeStreams`, `datagramsSent`, and `datagramsReceived`. An application can count
-the streams and datagrams that it uses itself. The remaining members are available
-only from the other endpoint, whose `transport` set a reporter can pass on
-({{passing-on}}).
+`maxDatagramSize`, `totalCongestionBlockedTime`, `totalFlowBlockedTime`,
+`streamsOpened`, `activeStreams`, `datagramsSent`, and `datagramsReceived`. An
+application can count the streams and datagrams that it uses itself. The
+remaining members are available only from the other endpoint, whose `transport`
+set a reporter can pass on ({{passing-on}}).
 
 ## CMCD and CMSD
 
@@ -2238,6 +2247,7 @@ transport-set = {
   ? rttVar: seconds,
   ? congestionWindow: uint,
   ? bytesInFlight: uint,
+  ? maxDatagramSize: uint,
   ? availableBitrate: bps,
   ? totalCongestionBlockedTime: seconds,
   ? totalFlowBlockedTime: seconds,
