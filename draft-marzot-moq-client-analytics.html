@@ -3627,8 +3627,13 @@ client then publishes the track on the session with PUBLISH.<a href="#section-6.
 <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> requires for session-level tracks. The server <span class="bcp14">MAY</span> refuse the PUBLISH. A
 server that has accepted the client's PUBLISH does not also subscribe to the
 track, and a client that serves the server's subscription to the track does not
-also publish it. The client ends a track that it published with PUBLISH_DONE
-when the server's report request no longer asks for its reports on the session.<a href="#section-6.10.3-3" class="pilcrow">¶</a></p>
+also publish it. A server <span class="bcp14">MAY</span> give a report request first and subscribe to the
+track only if the client has not published it after a time of the server's
+choosing. When the client's PUBLISH and the server's SUBSCRIBE cross, the server
+keeps the PUBLISH and ends its subscription. The client ends a track that it
+published with PUBLISH_DONE when the server's report request no longer asks for
+its reports on the session, unless it still carries its own report request on
+the track.<a href="#section-6.10.3-3" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-4">Analytics are opt-in here as well. A client <span class="bcp14">MUST NOT</span> serve or publish the track
 unless its configuration enables reporting for the server of the session
 (<a href="#configured" class="auto internal xref">Section 6.7</a>); a server that subscribes to the track or asks for it in a
@@ -3650,10 +3655,13 @@ and the server joins them to that session by the <code>sessionUid</code> of its 
 set, not to the session on which they arrive. Because the earlier session may
 have been with another server, a client includes them only as its configuration
 permits.<a href="#section-6.10.3-5" class="pilcrow">¶</a></p>
-<p id="section-6.10.3-6">When the server's report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) has <code>metricSets</code>,
-<code>reportInterval</code>, or <code>deltaReports</code>, the client applies them as it applies the
-catalog fields of the same names (<a href="#catalog" class="auto internal xref">Section 6.6</a>). Otherwise its configuration
-selects the metric sets and the interval, and the client sends complete reports.<a href="#section-6.10.3-6" class="pilcrow">¶</a></p>
+<p id="section-6.10.3-6">When the server's report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) has <code>metricSets</code>, the
+client <span class="bcp14">SHOULD</span> report each of those sets that it can measure and that its
+configuration permits, and <span class="bcp14">SHOULD NOT</span> report other sets. It applies
+<code>reportInterval</code> and <code>deltaReports</code> as it applies the catalog fields of the same
+names (<a href="#catalog" class="auto internal xref">Section 6.6</a>). For a field that the request does not have, its
+configuration decides, and without <code>deltaReports</code> the client sends complete
+reports. A server <span class="bcp14">MAY</span> ignore metric sets that it did not request.<a href="#section-6.10.3-6" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-7">Delivery on the client's track is reverse-path delivery (<a href="#reverse-path" class="auto internal xref">Section 6.3</a>) that
 ends at the server. The server joins the reports with its own metric sets for
 the session without an identifier (<a href="#joining" class="auto internal xref">Section 7</a>), and no namespace is announced
