@@ -982,7 +982,7 @@ fields:
 `reportRequest`:
 : OPTIONAL. One endpoint's request for the other endpoint's reports, on a
   session-level analytics track ({{report-request}}).
-  It is present only in reports on the server's session-level analytics track.
+  It is present only in reports on a session-level analytics track.
 
 Because counters are cumulative, a lost report reduces the time resolution of the
 data but does not lose counts.
