@@ -1963,8 +1963,8 @@ session or, when <code>sessionId</code> is absent, across all sessions of the re
 <code>kind</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.2">
             <p id="section-4.2-2.2.1">Attribute, required. One of <code>subscribe</code>, <code>fetch</code>, <code>publish</code>,
-<code>publish-namespace</code>, <code>subscribe-namespace</code>, <code>track-status</code>, or a request kind
-defined by an extension to <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>.<a href="#section-4.2-2.2.1" class="pilcrow">¶</a></p>
+<code>publish-namespace</code>, <code>subscribe-namespace</code>, <code>subscribe-tracks</code>, <code>track-status</code>,
+or a request kind defined by an extension to <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>.<a href="#section-4.2-2.2.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.3">
@@ -2027,7 +2027,8 @@ The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code
 </dl>
 <p id="section-4.2-3">A reporter counts each request in at most one of <code>succeeded</code>, <code>failed</code>, and
 <code>cancelled</code>, so that <code>count</code> equals their sum plus <code>active</code> when all five
-members are present.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
+members are present. A REQUEST_UPDATE belongs to the request that it modifies
+and is not counted as a request.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="transport">
@@ -4700,7 +4701,7 @@ session-set = {
 requests-set = {
   set-common&lt;"requests"&gt;,
   kind: "subscribe" / "fetch" / "publish" / "publish-namespace" /
-        "subscribe-namespace" / "track-status" / tstr,
+        "subscribe-namespace" / "subscribe-tracks" / "track-status" / tstr,
   direction: "outgoing" / "incoming",
   ? sessionId: tstr,
   ? count: counter,
