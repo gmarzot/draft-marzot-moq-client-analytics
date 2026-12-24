@@ -393,7 +393,8 @@ Each metric set has the following members:
 
 `timestamp`:
 : Required. The time at which the members of the set were sampled, in
-  milliseconds since the Unix epoch.
+  milliseconds since the Unix epoch. Rates and durations between two reports of
+  a metric set are computed from their `timestamp` values.
 
 `sources`:
 : Attribute. Present only in an aggregated metric set, where it gives the number of
