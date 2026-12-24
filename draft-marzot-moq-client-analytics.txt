@@ -561,6 +561,10 @@ Table of Contents
    bytesInFlight:  Gauge, bytes.  Bytes sent but not yet acknowledged or
       declared lost.
 
+   maxDatagramSize:  Gauge, bytes.  The max_datagram_size value of
+      [RFC9002], Appendix B.1: the largest UDP payload that the reporter
+      currently sends, excluding UDP and IP headers.
+
    availableBitrate:  Gauge, bits per second.  The sending rate the
       congestion controller estimates is available.
 
@@ -1935,7 +1939,7 @@ Table of Contents
 
                 Table 4: WebTransport Connection Statistics
 
-   Two statistics differ from members with the same name:
+   Three values of the API differ from members with the same name:
 
    *  bytesSent excludes framing and retransmissions, and corresponds to
       the member only together with bytesSentOverhead.  A reporter that
@@ -1945,12 +1949,19 @@ Table of Contents
       arrives.  A reporter MUST NOT report it as the member packetsLost,
       which is a counter, unless it accumulates the increases.
 
+   *  datagrams.maxDatagramSize, an attribute and not a statistic, is
+      the largest payload that an application can send in one datagram,
+      which is smaller than the member maxDatagramSize by the QUIC and
+      WebTransport framing.  A reporter MUST NOT report it as the
+      member.
+
    The API has no equivalent of latestRtt, congestionWindow,
-   bytesInFlight, totalCongestionBlockedTime, totalFlowBlockedTime,
-   streamsOpened, activeStreams, datagramsSent, and datagramsReceived.
-   An application can count the streams and datagrams that it uses
-   itself.  The remaining members are available only from the other
-   endpoint, whose transport set a reporter can pass on (Section 7.1).
+   bytesInFlight, maxDatagramSize, totalCongestionBlockedTime,
+   totalFlowBlockedTime, streamsOpened, activeStreams, datagramsSent,
+   and datagramsReceived.  An application can count the streams and
+   datagrams that it uses itself.  The remaining members are available
+   only from the other endpoint, whose transport set a reporter can pass
+   on (Section 7.1).
 
 9.3.  CMCD and CMSD
 
@@ -2467,6 +2478,7 @@ Appendix A.  CDDL
      ? rttVar: seconds,
      ? congestionWindow: uint,
      ? bytesInFlight: uint,
+     ? maxDatagramSize: uint,
      ? availableBitrate: bps,
      ? totalCongestionBlockedTime: seconds,
      ? totalFlowBlockedTime: seconds,
