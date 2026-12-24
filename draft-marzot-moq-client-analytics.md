@@ -871,7 +871,7 @@ Only a subscriber that plays the media reports it.
 
 `pauseCount`:
 : Counter. Times that playback was paused after startup, at the request of the
-  user or the application.
+  user or the application, or because the platform suspended the application.
 
 `totalPauseTime`:
 : Counter, seconds. Time spent paused after startup. This time is not included
