@@ -1748,7 +1748,8 @@ reporter for the lifetime of the set.<a href="#section-4-2.4.1" class="pilcrow">
 <code>timestamp</code>:</dt>
         <dd style="margin-left: 1.5em" id="section-4-2.6">
           <p id="section-4-2.6.1">Required. The time at which the members of the set were sampled, in
-milliseconds since the Unix epoch.<a href="#section-4-2.6.1" class="pilcrow">¶</a></p>
+milliseconds since the Unix epoch. Rates and durations between two reports of
+a metric set are computed from their <code>timestamp</code> values.<a href="#section-4-2.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-4-2.7">
