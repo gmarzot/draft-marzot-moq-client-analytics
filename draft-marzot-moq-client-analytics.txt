@@ -833,7 +833,8 @@ Table of Contents
    totalStallTime:  Counter, seconds.  Time spent stalled after startup.
 
    pauseCount:  Counter.  Times that playback was paused after startup,
-      at the request of the user or the application.
+      at the request of the user or the application, or because the
+      platform suspended the application.
 
    totalPauseTime:  Counter, seconds.  Time spent paused after startup.
       This time is not included in totalStallTime.
