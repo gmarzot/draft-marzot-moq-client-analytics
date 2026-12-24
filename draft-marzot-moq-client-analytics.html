@@ -1658,14 +1658,16 @@ measurement.<a href="#section-3.2-2.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-3.2-3">A gauge is aggregated (<a href="#aggregation" class="auto internal xref">Section 6.4</a>) by one of the rules <code>sum</code>, <code>mean</code>, <code>min</code>,
+<p id="section-3.2-3">A reporter <span class="bcp14">SHOULD</span> report the most current value of each member as of the metric
+set's <code>timestamp</code>.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
+<p id="section-3.2-4">A gauge is aggregated (<a href="#aggregation" class="auto internal xref">Section 6.4</a>) by one of the rules <code>sum</code>, <code>mean</code>, <code>min</code>,
 <code>max</code>, or <code>none</code>. The rule is <code>mean</code> unless the definition of the gauge states
-another.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
-<p id="section-3.2-4">Durations are expressed in seconds, bitrates in bits per second, and sizes in
+another.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2-5">Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are integers in milliseconds since the Unix epoch, consistent
 with the MSF catalog. A reporter <span class="bcp14">SHOULD NOT</span> report a value with more precision
 than it measures, for example a duration from a 0.1 ms timer to more than four
-decimal places of a second.<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+decimal places of a second.<a href="#section-3.2-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="optionality">
