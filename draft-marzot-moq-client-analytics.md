@@ -500,8 +500,11 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 `failed`:
 : Counter. Requests answered with an error.
 
+`cancelled`:
+: Counter. Requests that their sender withdrew before they were answered.
+
 `active`:
-: Gauge. Requests not yet answered. Aggregated with `sum`.
+: Gauge. Requests neither answered nor cancelled. Aggregated with `sum`.
 
 `responseTime`:
 : Histogram, seconds. Time from sending a request to receiving its response, or from
@@ -510,6 +513,10 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 `errorCodes`:
 : Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
   The sum of the counts SHOULD equal `failed` when both members are present.
+
+A reporter counts each request in at most one of `succeeded`, `failed`, and
+`cancelled`, so that `count` equals their sum plus `active` when all five
+members are present.
 
 ## transport
 
@@ -698,11 +705,13 @@ subscriber on one session: the reporter receives its objects.
   `true` when the Forward State is 0.
 
 `priority`:
-: Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
-  where a lower value is a higher priority ({{MOQT}}).
+: Attribute, 0 to 255. The subscriber priority in effect for the subscription:
+  the value of the request or of its latest update, or the default of {{MOQT}}
+  when neither carries one. A lower value is a higher priority.
 
 `groupOrder`:
-: Attribute. `ascending` or `descending`.
+: Attribute. `ascending` or `descending`. The group order in effect for the
+  subscription, as {{MOQT}} resolves it from the request and its response.
 
 `responseTime`:
 : Histogram, seconds. Time from sending the subscription request to receiving
@@ -2221,6 +2230,7 @@ requests-set = {
   ? count: counter,
   ? succeeded: counter,
   ? failed: counter,
+  ? cancelled: counter,
   ? active: uint,
   ? responseTime: histogram,
   ? errorCodes: counter-map<uint>,
