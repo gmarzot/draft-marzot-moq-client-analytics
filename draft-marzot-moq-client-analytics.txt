@@ -941,8 +941,8 @@ Table of Contents
 
    reportRequest:  OPTIONAL.  One endpoint's request for the other
       endpoint's reports, on a session-level analytics track
-      (Section 6.10.4).  It is present only in reports on the server's
-      session-level analytics track.
+      (Section 6.10.4).  It is present only in reports on a session-
+      level analytics track.
 
    Because counters are cumulative, a lost report reduces the time
    resolution of the data but does not lose counts.
