@@ -1592,13 +1592,18 @@ neither tells the server whether the client implements the track. A client MAY
 publish its track only to carry its own report request, in reports without
 metric sets; such reports carry no measurements.
 
-The client reports only what concerns the session on which the track is served,
-as its configuration permits: the `session`, `transport`, and `requests` sets of
+The client reports what concerns the session on which the track is served, as
+its configuration permits: the `session`, `transport`, and `requests` sets of
 the session; the `outbound-track`, `inbound-track`, and `subscription` sets of
 the tracks that it sends or receives on the session; the `media-source`,
 `inbound-media`, and `playback` sets of those tracks; and its `environment` set.
-It MUST NOT include a metric set that describes another session, or a track that
-it sends or receives only on another session.
+It MAY also include the metric sets of an earlier session of its own that has
+ended, such as final sets that it could not send before that session ended,
+together with that session's `session` set. Each keeps its `id` and `timestamp`,
+and the server joins them to that session by the `sessionUid` of its `session`
+set, not to the session on which they arrive. Because the earlier session may
+have been with another server, a client includes them only as its configuration
+permits.
 
 When the server's report request ({{report-request}}) has `metricSets`,
 `reportInterval`, or `deltaReports`, the client applies them as it applies the
@@ -2019,7 +2024,9 @@ client's own reports, which that operator would otherwise forward without
 reading, or not receive at all. A client serves or publishes the track only
 when its configuration enables reporting for the server of the session
 ({{client-reports}}), and the configuration determines which metric sets it
-reports there.
+reports there. Metric sets of an earlier session that it includes tell the
+operator of the server about that session, including its tracks and its session
+UID, also when that session was with another server.
 
 
 # IANA Considerations {#iana}
