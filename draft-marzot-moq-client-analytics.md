@@ -484,8 +484,8 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 
 `kind`:
 : Attribute, required. One of `subscribe`, `fetch`, `publish`,
-  `publish-namespace`, `subscribe-namespace`, `track-status`, or a request kind
-  defined by an extension to {{MOQT}}.
+  `publish-namespace`, `subscribe-namespace`, `subscribe-tracks`, `track-status`,
+  or a request kind defined by an extension to {{MOQT}}.
 
 `direction`:
 : Attribute, required. `outgoing` for requests that the reporter sends, or `incoming`
@@ -519,7 +519,8 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 
 A reporter counts each request in at most one of `succeeded`, `failed`, and
 `cancelled`, so that `count` equals their sum plus `active` when all five
-members are present.
+members are present. A REQUEST_UPDATE belongs to the request that it modifies
+and is not counted as a request.
 
 ## transport
 
@@ -2251,7 +2252,7 @@ session-set = {
 requests-set = {
   set-common<"requests">,
   kind: "subscribe" / "fetch" / "publish" / "publish-namespace" /
-        "subscribe-namespace" / "track-status" / tstr,
+        "subscribe-namespace" / "subscribe-tracks" / "track-status" / tstr,
   direction: "outgoing" / "incoming",
   ? sessionId: tstr,
   ? count: counter,
