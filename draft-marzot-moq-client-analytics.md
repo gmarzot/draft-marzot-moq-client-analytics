@@ -324,6 +324,9 @@ Attribute:
 : A descriptive value, such as a codec string or a state, that is not a
   measurement.
 
+A reporter SHOULD report the most current value of each member as of the metric
+set's `timestamp`.
+
 A gauge is aggregated ({{aggregation}}) by one of the rules `sum`, `mean`, `min`,
 `max`, or `none`. The rule is `mean` unless the definition of the gauge states
 another.
