@@ -1997,26 +1997,35 @@ for requests that it receives.<a href="#section-4.2-2.4.1" class="pilcrow">¶</a
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.13">
-<code>active</code>:</dt>
+<code>cancelled</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.14">
-            <p id="section-4.2-2.14.1">Gauge. Requests not yet answered. Aggregated with <code>sum</code>.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.14.1">Counter. Requests that their sender withdrew before they were answered.<a href="#section-4.2-2.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.15">
-<code>responseTime</code>:</dt>
+<code>active</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.16">
-            <p id="section-4.2-2.16.1">Histogram, seconds. Time from sending a request to receiving its response, or from
-receiving a request to sending its response.<a href="#section-4.2-2.16.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.16.1">Gauge. Requests neither answered nor cancelled. Aggregated with <code>sum</code>.<a href="#section-4.2-2.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.2-2.17">
-<code>errorCodes</code>:</dt>
+<code>responseTime</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.2-2.18">
-            <p id="section-4.2-2.18.1">Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
-The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code> when both members are present.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
+            <p id="section-4.2-2.18.1">Histogram, seconds. Time from sending a request to receiving its response, or from
+receiving a request to sending its response.<a href="#section-4.2-2.18.1" class="pilcrow">¶</a></p>
+</dd>
+          <dd class="break"></dd>
+<dt id="section-4.2-2.19">
+<code>errorCodes</code>:</dt>
+          <dd style="margin-left: 1.5em" id="section-4.2-2.20">
+            <p id="section-4.2-2.20.1">Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
+The sum of the counts <span class="bcp14">SHOULD</span> equal <code>failed</code> when both members are present.<a href="#section-4.2-2.20.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 </dl>
+<p id="section-4.2-3">A reporter counts each request in at most one of <code>succeeded</code>, <code>failed</code>, and
+<code>cancelled</code>, so that <code>count</code> equals their sum plus <code>active</code> when all five
+members are present.<a href="#section-4.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="transport">
@@ -2363,14 +2372,16 @@ gives (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>). With a versio
 <dt id="section-4.6-1.11">
 <code>priority</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.12">
-            <p id="section-4.6-1.12.1">Attribute, 0 to 255. The SUBSCRIBER_PRIORITY of the subscription request,
-where a lower value is a higher priority (<span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>).<a href="#section-4.6-1.12.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-1.12.1">Attribute, 0 to 255. The subscriber priority in effect for the subscription:
+the value of the request or of its latest update, or the default of <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span>
+when neither carries one. A lower value is a higher priority.<a href="#section-4.6-1.12.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.13">
 <code>groupOrder</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.14">
-            <p id="section-4.6-1.14.1">Attribute. <code>ascending</code> or <code>descending</code>.<a href="#section-4.6-1.14.1" class="pilcrow">¶</a></p>
+            <p id="section-4.6-1.14.1">Attribute. <code>ascending</code> or <code>descending</code>. The group order in effect for the
+subscription, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> resolves it from the request and its response.<a href="#section-4.6-1.14.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.15">
@@ -4664,6 +4675,7 @@ requests-set = {
   ? count: counter,
   ? succeeded: counter,
   ? failed: counter,
+  ? cancelled: counter,
   ? active: uint,
   ? responseTime: histogram,
   ? errorCodes: counter-map&lt;uint&gt;,
