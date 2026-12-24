@@ -330,7 +330,9 @@ another.
 
 Durations are expressed in seconds, bitrates in bits per second, and sizes in
 bytes. Timestamps are integers in milliseconds since the Unix epoch, consistent
-with the MSF catalog.
+with the MSF catalog. A reporter SHOULD NOT report a value with more precision
+than it measures, for example a duration from a 0.1 ms timer to more than four
+decimal places of a second.
 
 ## Optionality {#optionality}
 
