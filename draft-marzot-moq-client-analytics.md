@@ -303,7 +303,8 @@ Each member has one of the following value types:
 
 Counter:
 : A cumulative, non-decreasing value over the lifetime of the metric set. Counts
-  are unsigned integers. Cumulative times are numbers in seconds.
+  are unsigned integers. A counter in seconds is a number, and includes an
+  interval still in progress, such as a stall, up to the metric set's timestamp.
 
 Counter map:
 : A cumulative count per key, as an array of pairs of a key and its count. Keys are
