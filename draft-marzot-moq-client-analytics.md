@@ -1562,8 +1562,13 @@ The client's MoQT implementation, not its application, publishes the track, as
 {{MOQT}} requires for session-level tracks. The server MAY refuse the PUBLISH. A
 server that has accepted the client's PUBLISH does not also subscribe to the
 track, and a client that serves the server's subscription to the track does not
-also publish it. The client ends a track that it published with PUBLISH_DONE
-when the server's report request no longer asks for its reports on the session.
+also publish it. A server MAY give a report request first and subscribe to the
+track only if the client has not published it after a time of the server's
+choosing. When the client's PUBLISH and the server's SUBSCRIBE cross, the server
+keeps the PUBLISH and ends its subscription. The client ends a track that it
+published with PUBLISH_DONE when the server's report request no longer asks for
+its reports on the session, unless it still carries its own report request on
+the track.
 
 Analytics are opt-in here as well. A client MUST NOT serve or publish the track
 unless its configuration enables reporting for the server of the session
@@ -1583,10 +1588,13 @@ the tracks that it sends or receives on the session; the `media-source`,
 It MUST NOT include a metric set that describes another session, or a track that
 it sends or receives only on another session.
 
-When the server's report request ({{report-request}}) has `metricSets`,
-`reportInterval`, or `deltaReports`, the client applies them as it applies the
-catalog fields of the same names ({{catalog}}). Otherwise its configuration
-selects the metric sets and the interval, and the client sends complete reports.
+When the server's report request ({{report-request}}) has `metricSets`, the
+client SHOULD report each of those sets that it can measure and that its
+configuration permits, and SHOULD NOT report other sets. It applies
+`reportInterval` and `deltaReports` as it applies the catalog fields of the same
+names ({{catalog}}). For a field that the request does not have, its
+configuration decides, and without `deltaReports` the client sends complete
+reports. A server MAY ignore metric sets that it did not request.
 
 Delivery on the client's track is reverse-path delivery ({{reverse-path}}) that
 ends at the server. The server joins the reports with its own metric sets for
