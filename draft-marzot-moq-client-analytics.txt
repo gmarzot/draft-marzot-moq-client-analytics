@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 25 June 2027                                      Cisco Systems
-                                                        22 December 2026
+Expires: 27 June 2027                                      Cisco Systems
+                                                        24 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 25 June 2027.
+   This Internet-Draft will expire on 27 June 2027.
 
 Copyright Notice
 
@@ -333,7 +333,10 @@ Table of Contents
 
    Durations are expressed in seconds, bitrates in bits per second, and
    sizes in bytes.  Timestamps are integers in milliseconds since the
-   Unix epoch, consistent with the MSF catalog.
+   Unix epoch, consistent with the MSF catalog.  A reporter SHOULD NOT
+   report a value with more precision than it measures, for example a
+   duration from a 0.1 ms timer to more than four decimal places of a
+   second.
 
 3.3.  Optionality
 
