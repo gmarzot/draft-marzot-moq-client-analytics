@@ -3638,13 +3638,18 @@ client that does not publish it gives no answer to the report request, so
 neither tells the server whether the client implements the track. A client <span class="bcp14">MAY</span>
 publish its track only to carry its own report request, in reports without
 metric sets; such reports carry no measurements.<a href="#section-6.10.3-4" class="pilcrow">¶</a></p>
-<p id="section-6.10.3-5">The client reports only what concerns the session on which the track is served,
-as its configuration permits: the <code>session</code>, <code>transport</code>, and <code>requests</code> sets of
+<p id="section-6.10.3-5">The client reports what concerns the session on which the track is served, as
+its configuration permits: the <code>session</code>, <code>transport</code>, and <code>requests</code> sets of
 the session; the <code>outbound-track</code>, <code>inbound-track</code>, and <code>subscription</code> sets of
 the tracks that it sends or receives on the session; the <code>media-source</code>,
 <code>inbound-media</code>, and <code>playback</code> sets of those tracks; and its <code>environment</code> set.
-It <span class="bcp14">MUST NOT</span> include a metric set that describes another session, or a track that
-it sends or receives only on another session.<a href="#section-6.10.3-5" class="pilcrow">¶</a></p>
+It <span class="bcp14">MAY</span> also include the metric sets of an earlier session of its own that has
+ended, such as final sets that it could not send before that session ended,
+together with that session's <code>session</code> set. Each keeps its <code>id</code> and <code>timestamp</code>,
+and the server joins them to that session by the <code>sessionUid</code> of its <code>session</code>
+set, not to the session on which they arrive. Because the earlier session may
+have been with another server, a client includes them only as its configuration
+permits.<a href="#section-6.10.3-5" class="pilcrow">¶</a></p>
 <p id="section-6.10.3-6">When the server's report request (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>) has <code>metricSets</code>,
 <code>reportInterval</code>, or <code>deltaReports</code>, the client applies them as it applies the
 catalog fields of the same names (<a href="#catalog" class="auto internal xref">Section 6.6</a>). Otherwise its configuration
@@ -4272,7 +4277,9 @@ client's own reports, which that operator would otherwise forward without
 reading, or not receive at all. A client serves or publishes the track only
 when its configuration enables reporting for the server of the session
 (<a href="#client-reports" class="auto internal xref">Section 6.10.3</a>), and the configuration determines which metric sets it
-reports there.<a href="#section-11-8" class="pilcrow">¶</a></p>
+reports there. Metric sets of an earlier session that it includes tell the
+operator of the server about that session, including its tracks and its session
+UID, also when that session was with another server.<a href="#section-11-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="iana">
