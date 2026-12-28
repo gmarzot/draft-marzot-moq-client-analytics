@@ -374,7 +374,8 @@ cardinality across a deployment.
 A collector identifies the publication and the track that a metric set describes
 by `namespace` and `trackName` ({{analytics-namespace}}). A reporter MUST include
 both in each metric set that describes one track, and `namespace` in a set that
-describes a track namespace. Only an aggregated metric set leaves out those that
+describes a track namespace. A `media-source` or `inbound-media` set instead
+names its track by `trackId`. Only an aggregated metric set leaves out those that
 differ among its sources ({{aggregation}}).
 
 The `namespace` is the Track Namespace of the track itself. A subscriber reports
