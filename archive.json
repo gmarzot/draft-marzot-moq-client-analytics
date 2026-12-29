@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-27T05:09:33.136800+00:00",
+  "timestamp": "2026-12-29T06:41:13.249526+00:00",
   "repo": "gmarzot/draft-marzot-moq-client-analytics",
   "labels": [
     {
@@ -1218,6 +1218,32 @@
       "mergeCommit": {
         "oid": "a230f856390b6539d1a8dfe6c0da72c4787d6fdf"
       },
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 41,
+      "id": "PR_kwDOUtX1cM8AAAABbCNE_w",
+      "title": "-00 wording: media sets name their track by trackId",
+      "url": "https://github.com/gmarzot/draft-marzot-moq-client-analytics/pull/41",
+      "state": "OPEN",
+      "author": "gmarzot",
+      "authorAssociation": "OWNER",
+      "assignees": [],
+      "labels": [],
+      "body": "Wording fixes found by checking an implementation against the draft for -00. The branch may take more as they are agreed.\n\n## Carries\n- **Media sets name their track by `trackId`** (Identifiers and Cardinality). The rule that every set describing one track carries `namespace` and `trackName` contradicted the CDDL of `media-source` and `inbound-media`, which has no `track-ref`. Those two sets now refer to their track set by `trackId`, as current reporters and collectors already do. Sets stay flat; no CDDL change.\n\n## Checks\n- CI build of the draft.\n- Rendered text read for the changed paragraph.\n",
+      "createdAt": "2026-12-28T23:38:53Z",
+      "updatedAt": "2026-12-28T23:38:53Z",
+      "baseRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "baseRefName": "main",
+      "baseRefOid": "a230f856390b6539d1a8dfe6c0da72c4787d6fdf",
+      "headRepository": "gmarzot/draft-marzot-moq-client-analytics",
+      "headRefName": "gmarzot-00-wording",
+      "headRefOid": "95cbd688577d100203a1e0992f659bc2b9e58c2c",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
       "comments": [],
       "reviews": []
     }
