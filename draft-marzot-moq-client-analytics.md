@@ -503,13 +503,15 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 : Counter. Requests answered with a response other than an error.
 
 `failed`:
-: Counter. Requests answered with an error.
+: Counter. Requests answered with an error, or ended by their receiver without an
+  answer.
 
 `cancelled`:
 : Counter. Requests that their sender withdrew before they were answered.
 
 `active`:
-: Gauge. Requests neither answered nor cancelled. Aggregated with `sum`.
+: Gauge. Requests not counted in `succeeded`, `failed`, or `cancelled`. Aggregated
+  with `sum`.
 
 `responseTime`:
 : Histogram, seconds. Time from sending a request to receiving its response, or from
@@ -517,12 +519,13 @@ session or, when `sessionId` is absent, across all sessions of the reporter.
 
 `errorCodes`:
 : Counter map, keyed by the REQUEST_ERROR code. Requests that failed with each code.
-  The sum of the counts SHOULD equal `failed` when both members are present.
+  The sum of the counts is at most `failed`.
 
 A reporter counts each request in at most one of `succeeded`, `failed`, and
 `cancelled`, so that `count` equals their sum plus `active` when all five
 members are present. A REQUEST_UPDATE belongs to the request that it modifies
-and is not counted as a request.
+and is not counted as a request. Requests for session-level tracks
+({{session-track}}) are counted like any others.
 
 ## transport
 
