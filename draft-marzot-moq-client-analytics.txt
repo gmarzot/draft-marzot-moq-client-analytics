@@ -381,7 +381,8 @@ Table of Contents
    A collector identifies the publication and the track that a metric
    set describes by namespace and trackName (Section 6.8).  A reporter
    MUST include both in each metric set that describes one track, and
-   namespace in a set that describes a track namespace.  Only an
+   namespace in a set that describes a track namespace.  A media-source
+   or inbound-media set instead names its track by trackId.  Only an
    aggregated metric set leaves out those that differ among its sources
    (Section 6.4).
 
@@ -467,7 +468,8 @@ Table of Contents
    binding:  Attribute. quic or webtransport.
 
    state:  Attribute.  One of connecting, established, draining, or
-      closed.
+      closed.  The state is draining once GOAWAY has been sent or
+      received on the session.
 
    setupTime:  Gauge, seconds.  Time from the start of the connection to
       completion of the MoQT session setup.
@@ -710,7 +712,8 @@ Table of Contents
       request and its response.
 
    responseTime:  Histogram, seconds.  Time from sending the
-      subscription request to receiving its response.
+      subscription request to receiving its response.  The response to a
+      REQUEST_UPDATE adds no observation.
 
    firstObjectTime:  Gauge, seconds.  Time from the response that
       established the subscription to the first object sent or received
@@ -934,7 +937,9 @@ Table of Contents
       analytics (Section 6.10.5), from 0 in the first, so that a
       collector can detect missing reports.  It continues when the
       reporter moves the analytics track to another collection point
-      (Section 6.5).
+      (Section 6.5).  On a session-level analytics track, the reports
+      about one session form one sequence, also across a new SUBSCRIBE
+      or PUBLISH of the track.
 
    base:  OPTIONAL.  Present only in a delta report (Section 5.3): the
       generatedAt of the complete sample that the report updates.
@@ -982,13 +987,13 @@ Table of Contents
 
    A receiver needs metric sets that seldom change, such as session,
    whenever it starts to receive a track.  The reports generated at one
-   time that together carry every current metric set are a complete
-   sample.  A reporter MUST send a complete sample first, and again
-   where its receivers can start to receive the track; how often depends
-   on the receivers it serves and is the reporter's choice.  In other
-   reports, a reporter MAY omit a metric set in which no member other
-   than timestamp has changed since it was last reported, or send delta
-   reports (Section 5.3).
+   time that together carry every current metric set that the reporter
+   reports on the track are a complete sample.  A reporter MUST send a
+   complete sample first, and again where its receivers can start to
+   receive the track; how often depends on the receivers it serves and
+   is the reporter's choice.  In other reports, a reporter MAY omit a
+   metric set in which no member other than timestamp has changed since
+   it was last reported, or send delta reports (Section 5.3).
 
    When the entity that a metric set describes ceases to exist, the
    reporter SHOULD report the set once more with its final values and
@@ -1534,8 +1539,8 @@ Table of Contents
    endpoint that sends it.
 
    Each endpoint has one such track, which carries all of its reports
-   about the session.  The server narrows the client's reports with the
-   metric sets and the interval that its report request asks for
+   about the session.  Each endpoint narrows the other's reports with
+   the metric sets and the interval that its report request asks for
    (Section 6.10.4).  A later document can define further session-level
    tracks, for example for part of an endpoint's reports.
 
@@ -1576,8 +1581,7 @@ Table of Contents
    the loss and congestion of the media that the server sends.
 
    The session set carries the session UID (Section 7.2), also when the
-   server did not send the SESSION_UID Setup Option.  Its state is
-   draining once the server has sent GOAWAY.
+   server did not send the SESSION_UID Setup Option.
 
    The generatedAt of each report is taken from the server's clock.
    With the round-trip time of the session, a client can estimate the
@@ -1732,14 +1736,14 @@ Table of Contents
 
    Each reportRequest map replaces the one before it.  An endpoint that
    gives a report request includes it in every report in which it
-   includes every current metric set (Section 5.2), and in the first
-   report after the request changes.  A report without reportRequest
-   leaves the request in effect unchanged, and an empty reportRequest
-   withdraws it.  The latest report request received is in effect until
-   the session ends.  When a server's request changes, the client moves
-   the track that it asks for accordingly.  As after a Redirect, it does
-   not resend reports that it has already delivered, and sequence
-   continues.
+   includes every current metric set that it reports on the track
+   (Section 5.2), and in the first report after the request changes.  A
+   report without reportRequest leaves the request in effect unchanged,
+   and an empty reportRequest withdraws it.  The latest report request
+   received is in effect until the session ends.  When a server's
+   request changes, the client moves the track that it asks for
+   accordingly.  As after a Redirect, it does not resend reports that it
+   has already delivered, and sequence continues.
 
    A report request does not enable reporting, and does not widen the
    metric sets that the receiving endpoint's configuration or policy
