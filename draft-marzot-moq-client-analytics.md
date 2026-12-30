@@ -453,7 +453,8 @@ both kinds, and its role in the session is in its `session` set.
 : Attribute. `quic` or `webtransport`.
 
 `state`:
-: Attribute. One of `connecting`, `established`, `draining`, or `closed`.
+: Attribute. One of `connecting`, `established`, `draining`, or `closed`. The
+  state is `draining` once GOAWAY has been sent or received on the session.
 
 `setupTime`:
 : Gauge, seconds. Time from the start of the connection to completion of the
@@ -725,7 +726,7 @@ subscriber on one session: the reporter receives its objects.
 
 `responseTime`:
 : Histogram, seconds. Time from sending the subscription request to receiving
-  its response.
+  its response. The response to a REQUEST_UPDATE adds no observation.
 
 `firstObjectTime`:
 : Gauge, seconds. Time from the response that established the subscription to the
@@ -972,7 +973,8 @@ fields:
   publishes in answer to one request for analytics ({{several-requests}}), from 0 in
   the first, so that a collector can detect missing reports. It continues when the
   reporter moves the analytics track to another collection point
-  ({{redirection}}).
+  ({{redirection}}). On a session-level analytics track, the reports about one
+  session form one sequence, also across a new SUBSCRIBE or PUBLISH of the track.
 
 `base`:
 : OPTIONAL. Present only in a delta report ({{delta-reports}}): the `generatedAt`
@@ -1019,12 +1021,12 @@ look the same.
 
 A receiver needs metric sets that seldom change, such as `session`, whenever it
 starts to receive a track. The reports generated at one time that together carry
-every current metric set are a complete sample. A reporter MUST send a complete
-sample first, and again where its receivers can start to receive the track; how
-often depends on the receivers it serves and is the reporter's choice. In other
-reports, a reporter MAY omit a metric set in which no member other than
-`timestamp` has changed since it was last reported, or send delta reports
-({{delta-reports}}).
+every current metric set that the reporter reports on the track are a complete
+sample. A reporter MUST send a complete sample first, and again where its
+receivers can start to receive the track; how often depends on the receivers it
+serves and is the reporter's choice. In other reports, a reporter MAY omit a
+metric set in which no member other than `timestamp` has changed since it was
+last reported, or send delta reports ({{delta-reports}}).
 
 When the entity that a metric set describes ceases to exist, the reporter SHOULD
 report the set once more with its final values and `ended` set to `true`. It MUST
@@ -1508,7 +1510,7 @@ asks for the track of the endpoint that receives it, and a PUBLISH offers the
 track of the endpoint that sends it.
 
 Each endpoint has one such track, which carries all of its reports about the
-session. The server narrows the client's reports with the metric sets and the
+session. Each endpoint narrows the other's reports with the metric sets and the
 interval that its report request asks for ({{report-request}}). A later document can define
 further session-level tracks, for example for part of an endpoint's reports.
 
@@ -1546,8 +1548,7 @@ cannot make itself, such as the loss and congestion of the media that the server
 sends.
 
 The `session` set carries the session UID ({{session-uid}}), also when the
-server did not send the SESSION_UID Setup Option. Its `state` is `draining` once
-the server has sent GOAWAY.
+server did not send the SESSION_UID Setup Option.
 
 The `generatedAt` of each report is taken from the server's clock. With the
 round-trip time of the session, a client can estimate the difference between its
@@ -1696,10 +1697,10 @@ only the session on which it is sent.
 
 Each `reportRequest` map replaces the one before it. An endpoint that gives a
 report request includes it in every report in which it includes every current
-metric set ({{complete}}), and in the first report after the request changes. A
-report without `reportRequest` leaves the request in effect unchanged, and an
-empty `reportRequest` withdraws it. The latest report request received is in
-effect until the session ends. When a server's
+metric set that it reports on the track ({{complete}}), and in the first report
+after the request changes. A report without `reportRequest` leaves the request
+in effect unchanged, and an empty `reportRequest` withdraws it. The latest
+report request received is in effect until the session ends. When a server's
 request changes, the client moves the track that it asks for accordingly. As
 after a Redirect, it does not resend reports that it has already delivered, and
 `sequence` continues.
