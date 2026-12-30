@@ -1058,10 +1058,8 @@ receiver applies a delta report only when it holds the complete sample that
 `base` names, and otherwise ignores it until the next complete sample.
 
 On an analytics track, the delta reports that update a complete sample are later
-objects of the group that starts with it ({{analytics-tracks}}). A subscriber that
-joins in the middle of a group obtains the group's complete sample with a joining
-FETCH ({{MOQT}}), or waits for the next group. A collector that does not support
-delta reports reads only the complete sample of each group.
+objects of the group that starts with it ({{analytics-tracks}}). A collector that
+does not support delta reports reads only the complete sample of each group.
 
 ## Client and Location {#client}
 
@@ -1228,6 +1226,14 @@ media objects ahead of analytics objects on the same session, so that analytics
 use capacity that media leaves unused. A reporter MAY use the delivery timeout
 mechanism of {{MOQT}} to discard reports that are no longer timely, and MAY send
 small reports as datagrams.
+
+A reporter that supports dynamic groups ({{MOQT}}) on an analytics track can keep
+one group for many reports, and begins each group that a NEW_GROUP_REQUEST asks
+for with a complete sample ({{complete}}). A subscriber that joins in the middle
+of a group, or loses objects of it, obtains the group's complete sample by joining
+the track at the current group ({{MOQT}}), by requesting a new group with
+NEW_GROUP_REQUEST when the reporter supports dynamic groups, or by waiting for
+the next group.
 
 When MSF is in use, a reporter MAY compress objects using the compression
 signaling defined in {{MSF}}.
