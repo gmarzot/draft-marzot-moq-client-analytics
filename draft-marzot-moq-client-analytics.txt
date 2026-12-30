@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 27 June 2027                                      Cisco Systems
-                                                        24 December 2026
+Expires: 3 July 2027                                       Cisco Systems
+                                                        30 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 27 June 2027.
+   This Internet-Draft will expire on 3 July 2027.
 
 Copyright Notice
 
@@ -1028,10 +1028,8 @@ Table of Contents
 
    On an analytics track, the delta reports that update a complete
    sample are later objects of the group that starts with it
-   (Section 6.1).  A subscriber that joins in the middle of a group
-   obtains the group's complete sample with a joining FETCH ([MOQT]), or
-   waits for the next group.  A collector that does not support delta
-   reports reads only the complete sample of each group.
+   (Section 6.1).  A collector that does not support delta reports reads
+   only the complete sample of each group.
 
 5.4.  Client and Location
 
@@ -1213,6 +1211,15 @@ Table of Contents
    reporter MAY use the delivery timeout mechanism of [MOQT] to discard
    reports that are no longer timely, and MAY send small reports as
    datagrams.
+
+   A reporter that supports dynamic groups ([MOQT]) on an analytics
+   track can keep one group for many reports, and begins each group that
+   a NEW_GROUP_REQUEST asks for with a complete sample (Section 5.2).  A
+   subscriber that joins in the middle of a group, or loses objects of
+   it, obtains the group's complete sample by joining the track at the
+   current group ([MOQT]), by requesting a new group with
+   NEW_GROUP_REQUEST when the reporter supports dynamic groups, or by
+   waiting for the next group.
 
    When MSF is in use, a reporter MAY compress objects using the
    compression signaling defined in [MSF].
