@@ -1059,7 +1059,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Marzot &amp; Bisht</td>
-<td class="center">Expires 1 July 2027</td>
+<td class="center">Expires 3 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1072,12 +1072,12 @@ svg {
 <dd class="internet-draft">draft-marzot-moq-client-analytics-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-28" class="published">28 December 2026</time>
+<time datetime="2026-12-30" class="published">30 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-07-01">1 July 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-03">3 July 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1141,7 +1141,7 @@ the server tells the client where to deliver its reports.<a href="#section-abstr
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 1 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 3 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1905,7 +1905,8 @@ Internet-Draft is given as <code>draft-</code> and the number of that draft, for
 <dt id="section-4.1-1.9">
 <code>state</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.1-1.10">
-            <p id="section-4.1-1.10.1">Attribute. One of <code>connecting</code>, <code>established</code>, <code>draining</code>, or <code>closed</code>.<a href="#section-4.1-1.10.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-1.10.1">Attribute. One of <code>connecting</code>, <code>established</code>, <code>draining</code>, or <code>closed</code>. The
+state is <code>draining</code> once GOAWAY has been sent or received on the session.<a href="#section-4.1-1.10.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.1-1.11">
@@ -2400,7 +2401,7 @@ subscription, as <span>[<a href="#MOQT" class="cite xref">MOQT</a>]</span> resol
 <code>responseTime</code>:</dt>
           <dd style="margin-left: 1.5em" id="section-4.6-1.16">
             <p id="section-4.6-1.16.1">Histogram, seconds. Time from sending the subscription request to receiving
-its response.<a href="#section-4.6-1.16.1" class="pilcrow">¶</a></p>
+its response. The response to a REQUEST_UPDATE adds no observation.<a href="#section-4.6-1.16.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-4.6-1.17">
@@ -2855,7 +2856,8 @@ is assigned and how long it persists are outside the scope of this document. The
 publishes in answer to one request for analytics (<a href="#several-requests" class="auto internal xref">Section 6.10.5</a>), from 0 in
 the first, so that a collector can detect missing reports. It continues when the
 reporter moves the analytics track to another collection point
-(<a href="#redirection" class="auto internal xref">Section 6.5</a>).<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
+(<a href="#redirection" class="auto internal xref">Section 6.5</a>). On a session-level analytics track, the reports about one
+session form one sequence, also across a new SUBSCRIBE or PUBLISH of the track.<a href="#section-5-2.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-5-2.9">
@@ -2916,12 +2918,12 @@ look the same.<a href="#section-5.1-3" class="pilcrow">¶</a></p>
         </h3>
 <p id="section-5.2-1">A receiver needs metric sets that seldom change, such as <code>session</code>, whenever it
 starts to receive a track. The reports generated at one time that together carry
-every current metric set are a complete sample. A reporter <span class="bcp14">MUST</span> send a complete
-sample first, and again where its receivers can start to receive the track; how
-often depends on the receivers it serves and is the reporter's choice. In other
-reports, a reporter <span class="bcp14">MAY</span> omit a metric set in which no member other than
-<code>timestamp</code> has changed since it was last reported, or send delta reports
-(<a href="#delta-reports" class="auto internal xref">Section 5.3</a>).<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+every current metric set that the reporter reports on the track are a complete
+sample. A reporter <span class="bcp14">MUST</span> send a complete sample first, and again where its
+receivers can start to receive the track; how often depends on the receivers it
+serves and is the reporter's choice. In other reports, a reporter <span class="bcp14">MAY</span> omit a
+metric set in which no member other than <code>timestamp</code> has changed since it was
+last reported, or send delta reports (<a href="#delta-reports" class="auto internal xref">Section 5.3</a>).<a href="#section-5.2-1" class="pilcrow">¶</a></p>
 <p id="section-5.2-2">When the entity that a metric set describes ceases to exist, the reporter <span class="bcp14">SHOULD</span>
 report the set once more with its final values and <code>ended</code> set to <code>true</code>. It <span class="bcp14">MUST NOT</span> report the set after that. A collector <span class="bcp14">MUST NOT</span> conclude from the absence of a
 metric set in a report that its entity has ceased to exist.<a href="#section-5.2-2" class="pilcrow">¶</a></p>
@@ -3546,7 +3548,7 @@ other's track with SUBSCRIBE, and a client can also deliver its own with PUBLISH
 asks for the track of the endpoint that receives it, and a PUBLISH offers the
 track of the endpoint that sends it.<a href="#section-6.10.1-1" class="pilcrow">¶</a></p>
 <p id="section-6.10.1-2">Each endpoint has one such track, which carries all of its reports about the
-session. The server narrows the client's reports with the metric sets and the
+session. Each endpoint narrows the other's reports with the metric sets and the
 interval that its report request asks for (<a href="#report-request" class="auto internal xref">Section 6.10.4</a>). A later document can define
 further session-level tracks, for example for part of an endpoint's reports.<a href="#section-6.10.1-2" class="pilcrow">¶</a></p>
 <p id="section-6.10.1-3">An endpoint that does not serve the track rejects the request with
@@ -3590,8 +3592,7 @@ sets that a relay reports there. They include measurements that the client
 cannot make itself, such as the loss and congestion of the media that the server
 sends.<a href="#section-6.10.2-1" class="pilcrow">¶</a></p>
 <p id="section-6.10.2-2">The <code>session</code> set carries the session UID (<a href="#session-uid" class="auto internal xref">Section 7.2</a>), also when the
-server did not send the SESSION_UID Setup Option. Its <code>state</code> is <code>draining</code> once
-the server has sent GOAWAY.<a href="#section-6.10.2-2" class="pilcrow">¶</a></p>
+server did not send the SESSION_UID Setup Option.<a href="#section-6.10.2-2" class="pilcrow">¶</a></p>
 <p id="section-6.10.2-3">The <code>generatedAt</code> of each report is taken from the server's clock. With the
 round-trip time of the session, a client can estimate the difference between its
 clock and the server's.<a href="#section-6.10.2-3" class="pilcrow">¶</a></p>
@@ -3761,10 +3762,10 @@ a catalog's, whether on this session or at other collection points, and concerns
 only the session on which it is sent.<a href="#section-6.10.4-8" class="pilcrow">¶</a></p>
 <p id="section-6.10.4-9">Each <code>reportRequest</code> map replaces the one before it. An endpoint that gives a
 report request includes it in every report in which it includes every current
-metric set (<a href="#complete" class="auto internal xref">Section 5.2</a>), and in the first report after the request changes. A
-report without <code>reportRequest</code> leaves the request in effect unchanged, and an
-empty <code>reportRequest</code> withdraws it. The latest report request received is in
-effect until the session ends. When a server's
+metric set that it reports on the track (<a href="#complete" class="auto internal xref">Section 5.2</a>), and in the first report
+after the request changes. A report without <code>reportRequest</code> leaves the request
+in effect unchanged, and an empty <code>reportRequest</code> withdraws it. The latest
+report request received is in effect until the session ends. When a server's
 request changes, the client moves the track that it asks for accordingly. As
 after a Redirect, it does not resend reports that it has already delivered, and
 <code>sequence</code> continues.<a href="#section-6.10.4-9" class="pilcrow">¶</a></p>
