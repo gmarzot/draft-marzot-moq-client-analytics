@@ -3456,11 +3456,19 @@ analytics track gives its Track Namespace. When the request can apply to more
 than one reporter, the namespace <span class="bcp14">MUST</span> contain the placeholder <code>%reporterId%</code>,
 which each reporter replaces with its reporter <code>id</code>, so that each reporter
 publishes a track of its own.<a href="#section-6.8-1" class="pilcrow">¶</a></p>
-<p id="section-6.8-2">This document does not reserve a namespace for analytics tracks or prescribe how
+<p id="section-6.8-2">In a catalog, <code>%reporterId%</code> is an MSF variable (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>). When the catalog's
+URI fragment gives it a value that is a valid reporter <code>id</code> (<a href="#reporter-id" class="auto internal xref">Section 5.1</a>),
+that value replaces the placeholder, and the reporter <span class="bcp14">MAY</span> also use it as its
+reporter <code>id</code>. Otherwise the reporter replaces the placeholder with its own
+reporter <code>id</code>.<a href="#section-6.8-2" class="pilcrow">¶</a></p>
+<p id="section-6.8-3">A catalog can use the same variable in another publish track, such as one
+carrying CMCD (<span>[<a href="#CMCD-MSF" class="cite xref">CMCD-MSF</a>]</span>), so that a collector can relate the tracks of one
+player.<a href="#section-6.8-3" class="pilcrow">¶</a></p>
+<p id="section-6.8-4">This document does not reserve a namespace for analytics tracks or prescribe how
 such a namespace is structured. It can be part of the namespace of the publication,
 or belong to another hierarchy, for example one that a service provider administers
 for several publishers. For a publication with the namespace
-<code>example.com/live/event1</code>, possible namespaces include:<a href="#section-6.8-2" class="pilcrow">¶</a></p>
+<code>example.com/live/event1</code>, possible namespaces include:<a href="#section-6.8-4" class="pilcrow">¶</a></p>
 <span id="name-examples-of-analytics-track"></span><table class="center" id="table-2">
           <caption>
 <a href="#table-2" class="selfRef">Table 2</a>:
@@ -3493,17 +3501,17 @@ for several publishers. For a publication with the namespace
             </tr>
           </tbody>
         </table>
-<p id="section-6.8-4">Under a common root, a collector can discover the analytics tracks of several
-publications with one namespace prefix.<a href="#section-6.8-4" class="pilcrow">¶</a></p>
-<p id="section-6.8-5">A reporter needs authorization to publish in the namespace of the analytics track,
+<p id="section-6.8-6">Under a common root, a collector can discover the analytics tracks of several
+publications with one namespace prefix.<a href="#section-6.8-6" class="pilcrow">¶</a></p>
+<p id="section-6.8-7">A reporter needs authorization to publish in the namespace of the analytics track,
 separate from its authorization to subscribe to the publication. The <code>authInfo</code>
 field of a catalog gives the authorization that is needed (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>). Where
 analytics tracks are within the namespace of the publication, the authorization
 given to subscribers <span class="bcp14">SHOULD</span> be limited to the analytics tracks, so that it does
-not allow them to publish other tracks of the publication.<a href="#section-6.8-5" class="pilcrow">¶</a></p>
-<p id="section-6.8-6">A collector <span class="bcp14">MUST NOT</span> derive the publication or the tracks that a report describes
+not allow them to publish other tracks of the publication.<a href="#section-6.8-7" class="pilcrow">¶</a></p>
+<p id="section-6.8-8">A collector <span class="bcp14">MUST NOT</span> derive the publication or the tracks that a report describes
 from the namespace of the analytics track. They are given by the <code>namespace</code> and
-<code>trackName</code> members of the metric sets in the report (<a href="#cardinality" class="auto internal xref">Section 3.5</a>).<a href="#section-6.8-6" class="pilcrow">¶</a></p>
+<code>trackName</code> members of the metric sets in the report (<a href="#cardinality" class="auto internal xref">Section 3.5</a>).<a href="#section-6.8-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="collector-subscription">
