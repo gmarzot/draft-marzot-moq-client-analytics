@@ -5,8 +5,8 @@
 Media Over QUIC                                                G. Marzot
 Internet-Draft                                                    Oracle
 Intended status: Standards Track                                A. Bisht
-Expires: 3 July 2027                                       Cisco Systems
-                                                        30 December 2026
+Expires: 4 July 2027                                       Cisco Systems
+                                                        31 December 2026
 
 
       Metrics and Analytics Delivery for Media over QUIC Transport
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 3 July 2027.
+   This Internet-Draft will expire on 4 July 2027.
 
 Copyright Notice
 
@@ -511,26 +511,28 @@ Table of Contents
    succeeded:  Counter.  Requests answered with a response other than an
       error.
 
-   failed:  Counter.  Requests answered with an error.
+   failed:  Counter.  Requests answered with an error, or ended by their
+      receiver without an answer.
 
    cancelled:  Counter.  Requests that their sender withdrew before they
       were answered.
 
-   active:  Gauge.  Requests neither answered nor cancelled.  Aggregated
-      with sum.
+   active:  Gauge.  Requests not counted in succeeded, failed, or
+      cancelled.  Aggregated with sum.
 
    responseTime:  Histogram, seconds.  Time from sending a request to
       receiving its response, or from receiving a request to sending its
       response.
 
    errorCodes:  Counter map, keyed by the REQUEST_ERROR code.  Requests
-      that failed with each code.  The sum of the counts SHOULD equal
-      failed when both members are present.
+      that failed with each code.  The sum of the counts is at most
+      failed.
 
    A reporter counts each request in at most one of succeeded, failed,
    and cancelled, so that count equals their sum plus active when all
    five members are present.  A REQUEST_UPDATE belongs to the request
-   that it modifies and is not counted as a request.
+   that it modifies and is not counted as a request.  Requests for
+   session-level tracks (Section 6.10) are counted like any others.
 
 4.3.  transport
 
