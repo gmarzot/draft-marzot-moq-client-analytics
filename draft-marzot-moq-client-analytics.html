@@ -1405,9 +1405,10 @@ and a subscriber cannot be compared, and cannot be joined with one another.<a hr
 <p id="section-1-3">MSF <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> allows a catalog to declare publish tracks on which a subscriber sends
 metrics, and defines a packaging for the payload of <span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>. That payload
 carries one named gauge or counter per object and does not define the meaning of
-individual metrics. This document defines metrics for MoQT, a report format for
-them, and how reports are delivered and joined. It does not depend on
-<span>[<a href="#MOQMETRICS" class="cite xref">MOQMETRICS</a>]</span>.<a href="#section-1-3" class="pilcrow">¶</a></p>
+individual metrics. <span>[<a href="#CMCD-MSF" class="cite xref">CMCD-MSF</a>]</span> uses such publish tracks to send the Event Mode
+keys of Common Media Client Data <span>[<a href="#CMCD" class="cite xref">CMCD</a>]</span> as MSF event timeline records. This
+document defines metrics for MoQT, a report format for them, and how reports are
+delivered and joined. It does not depend on either document.<a href="#section-1-3" class="pilcrow">¶</a></p>
 <div id="overview">
 <section id="section-1.1">
         <h3 id="name-overview">
@@ -4136,8 +4137,10 @@ set a reporter can pass on (<a href="#passing-on" class="auto internal xref">Sec
 <a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-cmcd-and-cmsd" class="section-name selfRef">CMCD and CMSD</a>
         </h3>
 <p id="section-9.3-1">Common Media Client Data <span>[<a href="#CMCD" class="cite xref">CMCD</a>]</span> and Common Media Server Data <span>[<a href="#CMSD" class="cite xref">CMSD</a>]</span> carry
-client and server delivery information in HTTP adaptive streaming. MoQT has no
-HTTP requests or responses, so their keys are not carried directly. The
+client and server delivery information in HTTP adaptive streaming.
+<span>[<a href="#CMCD-MSF" class="cite xref">CMCD-MSF</a>]</span> carries the Event Mode keys of CMCD over MoQT on an MSF event
+timeline track. Keys tied to an HTTP request, such as <code>dl</code>, are not carried.
+CMCD gives times in milliseconds and bitrates in kilobits per second. The
 following correspondence is informative:<a href="#section-9.3-1" class="pilcrow">¶</a></p>
 <span id="name-cmcd-and-cmsd-correspondenc"></span><table class="center" id="table-5">
           <caption>
@@ -4161,11 +4164,27 @@ following correspondence is informative:<a href="#section-9.3-1" class="pilcrow"
 </td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMCD <code>bs</code>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>bsa</code>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">buffer starvation</td>
+              <td class="text-left" rowspan="1" colspan="1">buffer starvations since session start</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>playback.stallCount</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>bsda</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">buffer starvation time since session start</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>playback.totalStallTime</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>dfa</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">dropped frames since session start</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>inbound-media.framesDropped</code>
 </td>
             </tr>
             <tr>
@@ -4177,6 +4196,22 @@ following correspondence is informative:<a href="#section-9.3-1" class="pilcrow"
 </td>
             </tr>
             <tr>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>ltc</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">live latency, from availability at the origin</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>playback.liveLatency</code>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>msd</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">media start delay</td>
+              <td class="text-left" rowspan="1" colspan="1">
+                <code>playback.startupTime</code>
+</td>
+            </tr>
+            <tr>
               <td class="text-left" rowspan="1" colspan="1">CMCD <code>mtp</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">measured throughput</td>
@@ -4185,9 +4220,9 @@ following correspondence is informative:<a href="#section-9.3-1" class="pilcrow"
 </td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">CMCD <code>su</code>
+              <td class="text-left" rowspan="1" colspan="1">CMCD <code>sta</code>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">startup</td>
+              <td class="text-left" rowspan="1" colspan="1">player state</td>
               <td class="text-left" rowspan="1" colspan="1">
                 <code>playback.state</code>
 </td>
@@ -4508,7 +4543,11 @@ document. All AI-generated content was reviewed and approved by the author.<a hr
 <dl class="references">
 <dt id="CMCD">[CMCD]</dt>
         <dd>
-<span class="refAuthor">Consumer Technology Association</span>, <span class="refTitle">"Web Application Video Ecosystem - Common Media Client Data"</span>, <span class="seriesInfo">CTA 5004</span>, <span>&lt;<a href="https://github.com/cta-wave/common-media-client-data">https://github.com/cta-wave/common-media-client-data</a>&gt;</span>. </dd>
+<span class="refAuthor">Consumer Technology Association</span>, <span class="refTitle">"Web Application Video Ecosystem - Common Media Client Data"</span>, <span class="seriesInfo">CTA 5004-B</span>, <time datetime="2026-04" class="refDate">April 2026</time>, <span>&lt;<a href="https://cta-wave.github.io/Resources/common-media-client-data--cta-5004-b.html">https://cta-wave.github.io/Resources/common-media-client-data--cta-5004-b.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="CMCD-MSF">[CMCD-MSF]</dt>
+        <dd>
+<span class="refAuthor">Law, W.</span>, <span class="refTitle">"CMCD transmission over MSF Event Timeline"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-wilaw-moq-cmcd-event-timeline-00</span>, <time datetime="2026-08-10" class="refDate">10 August 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-wilaw-moq-cmcd-event-timeline-00">https://datatracker.ietf.org/doc/html/draft-wilaw-moq-cmcd-event-timeline-00</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="CMSD">[CMSD]</dt>
         <dd>

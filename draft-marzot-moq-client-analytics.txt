@@ -164,10 +164,12 @@ Table of Contents
    MSF [MSF] allows a catalog to declare publish tracks on which a
    subscriber sends metrics, and defines a packaging for the payload of
    [MOQMETRICS].  That payload carries one named gauge or counter per
-   object and does not define the meaning of individual metrics.  This
+   object and does not define the meaning of individual metrics.
+   [CMCD-MSF] uses such publish tracks to send the Event Mode keys of
+   Common Media Client Data [CMCD] as MSF event timeline records.  This
    document defines metrics for MoQT, a report format for them, and how
-   reports are delivered and joined.  It does not depend on
-   [MOQMETRICS].
+   reports are delivered and joined.  It does not depend on either
+   document.
 
 1.1.  Overview
 
@@ -1997,26 +1999,47 @@ Table of Contents
 
    Common Media Client Data [CMCD] and Common Media Server Data [CMSD]
    carry client and server delivery information in HTTP adaptive
-   streaming.  MoQT has no HTTP requests or responses, so their keys are
-   not carried directly.  The following correspondence is informative:
+   streaming.  [CMCD-MSF] carries the Event Mode keys of CMCD over MoQT
+   on an MSF event timeline track.  Keys tied to an HTTP request, such
+   as dl, are not carried.  CMCD gives times in milliseconds and
+   bitrates in kilobits per second.  The following correspondence is
+   informative:
 
-     +==========+======================+============================+
-     | Key      | Concept              | Member                     |
-     +==========+======================+============================+
-     | CMCD bl  | buffer length        | playback.bufferLevel       |
-     +----------+----------------------+----------------------------+
-     | CMCD bs  | buffer starvation    | playback.stallCount        |
-     +----------+----------------------+----------------------------+
-     | CMCD dl  | deadline             | playback.deadline          |
-     +----------+----------------------+----------------------------+
-     | CMCD mtp | measured throughput  | inbound-media.bitrate      |
-     +----------+----------------------+----------------------------+
-     | CMCD su  | startup              | playback.state             |
-     +----------+----------------------+----------------------------+
-     | CMSD etp | estimated throughput | transport.availableBitrate |
-     +----------+----------------------+----------------------------+
+    +======+============================+=============================+
+    | Key  | Concept                    | Member                      |
+    +======+============================+=============================+
+    | CMCD | buffer length              | playback.bufferLevel        |
+    | bl   |                            |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | buffer starvations since   | playback.stallCount         |
+    | bsa  | session start              |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | buffer starvation time     | playback.totalStallTime     |
+    | bsda | since session start        |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | dropped frames since       | inbound-media.framesDropped |
+    | dfa  | session start              |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | deadline                   | playback.deadline           |
+    | dl   |                            |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | live latency, from         | playback.liveLatency        |
+    | ltc  | availability at the origin |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | media start delay          | playback.startupTime        |
+    | msd  |                            |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | measured throughput        | inbound-media.bitrate       |
+    | mtp  |                            |                             |
+    +------+----------------------------+-----------------------------+
+    | CMCD | player state               | playback.state              |
+    | sta  |                            |                             |
+    +------+----------------------------+-----------------------------+
+    | CMSD | estimated throughput       | transport.availableBitrate  |
+    | etp  |                            |                             |
+    +------+----------------------------+-----------------------------+
 
-                  Table 5: CMCD and CMSD Correspondence
+                   Table 5: CMCD and CMSD Correspondence
 
    CMCD measured throughput is a client measurement of achieved
    throughput, whereas CMSD estimated throughput is a server estimate.
@@ -2272,8 +2295,15 @@ Normative References
 Informative References
 
    [CMCD]     Consumer Technology Association, "Web Application Video
-              Ecosystem - Common Media Client Data", CTA 5004,
-              <https://github.com/cta-wave/common-media-client-data>.
+              Ecosystem - Common Media Client Data", CTA 5004-B, April
+              2026, <https://cta-wave.github.io/Resources/common-media-
+              client-data--cta-5004-b.html>.
+
+   [CMCD-MSF] Law, W., "CMCD transmission over MSF Event Timeline", Work
+              in Progress, Internet-Draft, draft-wilaw-moq-cmcd-event-
+              timeline-00, 10 August 2026,
+              <https://datatracker.ietf.org/doc/html/draft-wilaw-moq-
+              cmcd-event-timeline-00>.
 
    [CMSD]     Consumer Technology Association, "Web Application Video
               Ecosystem - Common Media Server Data", CTA 5006,
