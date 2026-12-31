@@ -1454,6 +1454,16 @@ than one reporter, the namespace MUST contain the placeholder `%reporterId%`,
 which each reporter replaces with its reporter `id`, so that each reporter
 publishes a track of its own.
 
+In a catalog, `%reporterId%` is an MSF variable ({{MSF}}). When the catalog's
+URI fragment gives it a value that is a valid reporter `id` ({{reporter-id}}),
+that value replaces the placeholder, and the reporter MAY also use it as its
+reporter `id`. Otherwise the reporter replaces the placeholder with its own
+reporter `id`.
+
+A catalog can use the same variable in another publish track, such as one
+carrying CMCD ({{CMCD-MSF}}), so that a collector can relate the tracks of one
+player.
+
 This document does not reserve a namespace for analytics tracks or prescribe how
 such a namespace is structured. It can be part of the namespace of the publication,
 or belong to another hierarchy, for example one that a service provider administers
