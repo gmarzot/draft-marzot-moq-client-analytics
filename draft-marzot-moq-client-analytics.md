@@ -56,6 +56,7 @@ informative:
   CMSF: I-D.ietf-moq-cmsf
   MOQFEEDBACK: I-D.liu-moq-feedback
   MOQMETRICS: I-D.jennings-moq-metrics
+  CMCD-MSF: I-D.wilaw-moq-cmcd-event-timeline
   MOQ-QLOG: I-D.pardue-moq-qlog-moq-events
   SECURE-OBJECTS: I-D.ietf-moq-secure-objects
   RFC9000:
@@ -67,12 +68,12 @@ informative:
     date: false
   CMCD:
     title: "Web Application Video Ecosystem - Common Media Client Data"
-    target: https://github.com/cta-wave/common-media-client-data
+    target: https://cta-wave.github.io/Resources/common-media-client-data--cta-5004-b.html
     author:
       org: Consumer Technology Association
     seriesinfo:
-      CTA: "5004"
-    date: false
+      CTA: "5004-B"
+    date: 2026-04
   CMSD:
     title: "Web Application Video Ecosystem - Common Media Server Data"
     target: https://github.com/cta-wave/common-media-server-data
@@ -160,9 +161,10 @@ and a subscriber cannot be compared, and cannot be joined with one another.
 MSF {{MSF}} allows a catalog to declare publish tracks on which a subscriber sends
 metrics, and defines a packaging for the payload of {{MOQMETRICS}}. That payload
 carries one named gauge or counter per object and does not define the meaning of
-individual metrics. This document defines metrics for MoQT, a report format for
-them, and how reports are delivered and joined. It does not depend on
-{{MOQMETRICS}}.
+individual metrics. {{CMCD-MSF}} uses such publish tracks to send the Event Mode
+keys of Common Media Client Data {{CMCD}} as MSF event timeline records. This
+document defines metrics for MoQT, a report format for them, and how reports are
+delivered and joined. It does not depend on either document.
 
 ## Overview
 
@@ -1930,17 +1932,23 @@ set a reporter can pass on ({{passing-on}}).
 ## CMCD and CMSD
 
 Common Media Client Data {{CMCD}} and Common Media Server Data {{CMSD}} carry
-client and server delivery information in HTTP adaptive streaming. MoQT has no
-HTTP requests or responses, so their keys are not carried directly. The
+client and server delivery information in HTTP adaptive streaming.
+{{CMCD-MSF}} carries the Event Mode keys of CMCD over MoQT on an MSF event
+timeline track. Keys tied to an HTTP request, such as `dl`, are not carried.
+CMCD gives times in milliseconds and bitrates in kilobits per second. The
 following correspondence is informative:
 
 | Key | Concept | Member |
 |---|---|---|
 | CMCD `bl` | buffer length | `playback.bufferLevel` |
-| CMCD `bs` | buffer starvation | `playback.stallCount` |
+| CMCD `bsa` | buffer starvations since session start | `playback.stallCount` |
+| CMCD `bsda` | buffer starvation time since session start | `playback.totalStallTime` |
+| CMCD `dfa` | dropped frames since session start | `inbound-media.framesDropped` |
 | CMCD `dl` | deadline | `playback.deadline` |
+| CMCD `ltc` | live latency, from availability at the origin | `playback.liveLatency` |
+| CMCD `msd` | media start delay | `playback.startupTime` |
 | CMCD `mtp` | measured throughput | `inbound-media.bitrate` |
-| CMCD `su` | startup | `playback.state` |
+| CMCD `sta` | player state | `playback.state` |
 | CMSD `etp` | estimated throughput | `transport.availableBitrate` |
 {: title="CMCD and CMSD Correspondence"}
 
